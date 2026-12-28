@@ -1,0 +1,47 @@
+# ---------------------------------------------------------------
+# Nicht auf GitHub: Rohdaten, Abbildungen, Logs
+# Die Ergebnistabellen in benchmark/results/tables/ bleiben enthalten
+# ---------------------------------------------------------------
+benchmark/results/*
+!benchmark/results/.gitkeep
+!benchmark/results/tables/
+*.csv
+!benchmark/results/tables/*.csv
+*.xlsx
+*.zip
+*.log
+*.pdf
+exdata/
+
+# ---------------------------------------------------------------
+# Zugangsdaten
+# ---------------------------------------------------------------
+.env
+.env.*
+*.pem
+*.key
+*.ppk
+.aws/
+credentials*
+
+# ---------------------------------------------------------------
+# Python, Editoren, Betriebssysteme, Office
+# ---------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.ipynb_checkpoints/
+.pytest_cache/
+.vscode/
+.idea/
+.claude/
+.DS_Store
+Thumbs.db
+desktop.ini
+~$*
+*.docx
+*.pptx
+*.tmp
+*.bak

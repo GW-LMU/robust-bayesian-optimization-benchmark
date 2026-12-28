@@ -1,0 +1,11 @@
+# Feste Versionen (Stand des Laufs, Python 3.11), damit lokal und auf AWS gleich gerechnet wird.
+# torch: auf AWS wurde die CPU-Variante dieser Version verwendet.
+numpy==2.4.6
+scipy==1.17.1
+pandas==3.0.5
+openpyxl==3.1.5
+torch==2.14.1
+gpytorch==1.15.2
+botorch==0.18.1
+coco-experiment==2.8.2
+matplotlib==3.11.2            # nur Auswertung (postprocessing/, coco_plots.py)
