@@ -71,7 +71,7 @@ Funktion, auch wenn das Verfahren selbst nur gestörte Werte sieht.
 │   │   ├── algorithms/           die fünf Verfahren
 │   │   └── scenarios/            nominal, Prior-Fehler, stochastischer Input
 │   ├── postprocessing/           Metriken, Tests, Abbildungen
-│   └── results/tables/           Ergebnistabellen des finalen Laufs
+│   └── results/                  Tabellen und Abbildungen des finalen Laufs
 └── docs/                         ausführliche Dokumentation
 ```
 
@@ -151,19 +151,28 @@ Alle Einstellungen stehen in [benchmark/preprocessing/config.py](benchmark/prepr
 
 Ohne Angabe einer Datei nehmen die Skripte die neueste CSV in `results/raw/`. Die Rohdaten
 der Arbeit sind hier nicht enthalten (siehe [Abschnitt 9](#9-daten)). Liegt das ZIP in
-`results/raw/`, wird es direkt gelesen, Entpacken ist nicht nötig. Die
-Konvergenzplots brauchen mehrere Minuten, da die Daten entpackt 2,6 GB groß sind.
+`results/raw/`, wird es direkt gelesen, Entpacken ist nicht nötig. Das Einlesen und Zeichnen
+dauert mehrere Minuten, da die Daten entpackt 2,6 GB groß sind.
+
+Alle Ergebnisabbildungen der Arbeit entstehen mit zwei Befehlen:
+
+```bash
+python -m postprocessing.result_plots results/raw/lauf_2026-12-18.zip
+python -m postprocessing.mean_rank    results/raw/lauf_2026-12-18.zip
+```
+
+Die Tabellen und weitere, ergänzende Abbildungen erzeugen die einzelnen Skripte:
 
 ```bash
 python -m postprocessing.convergence_plots   results/raw/lauf_2026-12-18.zip
 python -m postprocessing.wilcoxon_iterations results/raw/lauf_2026-12-18.zip
 python -m postprocessing.wilcoxon_robustness results/raw/lauf_2026-12-18.zip
 python -m postprocessing.paired_difference   results/raw/lauf_2026-12-18.zip
-python -m postprocessing.mean_rank           results/raw/lauf_2026-12-18.zip
 ```
 
 `mean_rank` zeichnet die Ergebnisübersicht mit dem mittleren Rang der Verfahren. Das Skript
-liest die Tabellen von `wilcoxon_iterations` und `wilcoxon_robustness` und läuft daher zuletzt.
+liest die Tabellen von `wilcoxon_iterations` und `wilcoxon_robustness`. Für den finalen Lauf
+liegen sie bei, bei einem neuen Lauf müssen diese beiden Skripte vorher laufen.
 
 Tabellen landen in `results/tables/`, Abbildungen in `results/figures/<Lauf>/`.
 Die Heatmaps lassen sich ohne Rohdaten aus den fertigen Tabellen zeichnen:
@@ -192,8 +201,12 @@ je Setting und die rang-biseriale Korrelation als Effektstärke.
 | Ordner | Inhalt | Enthalten? |
 |---|---|---|
 | `benchmark/results/tables/` | 7 Ergebnistabellen des finalen Laufs `lauf_2026-12-18` | ja |
-| `benchmark/results/raw/` | Rohdaten des finalen Laufs als ZIP (625 MB) | nein, zu groß für GitHub |
-| `benchmark/results/figures/` | Abbildungen | nein, mit den Skripten erzeugbar |
+| `benchmark/results/raw/` | Rohdaten des finalen Laufs als ZIP (625 MB) | nein, auf Anfrage |
+| `benchmark/results/figures/` | die 27 Abbildungen der Arbeit aus diesem Code (Ergebnisse und BBOB-Funktionen) | ja |
+
+**Rohdaten auf Anfrage:** Die Rohdaten sind zu groß für GitHub. Sie liegen dem Autor lokal
+vollständig vor und werden auf Nachfrage gerne zugeschickt. Die Datei `lauf_2026-12-18.zip`
+gehört danach in den Ordner `benchmark/results/raw/`.
 
 ## 10. Methodische Hinweise
 
@@ -220,11 +233,11 @@ gestellt hat. Es liegt diesem Repository nicht bei und wird nur nach Rücksprach
 weitergegeben. Die BBOB-Funktionen stammen aus der COCO-Plattform
 (Paket `coco-experiment`), GP-Modelle und Akquisitionsoptimierung aus BoTorch und GPyTorch.
 
-**KI-Nutzung:** Im Rahmen der Entwicklung der Experi-
-mentierumgebung wurde insbesondere Claude unterstützend eingesetzt. Die Nutzung konzen-
-trierte sich auf die Klärung technischer Fragestellungen, die Unterstützung bei der Implemen-
-tierung einzelner komplexer Programmabschnitte sowie die Fehlersuche, das Refactoring und
-die Optimierung bestehender Implementierungen.
+**KI-Nutzung:** Im Rahmen der Entwicklung der Experimentierumgebung wurde insbesondere Claude
+unterstützend eingesetzt. Die Nutzung konzentrierte sich auf die Klärung technischer
+Fragestellungen, die Unterstützung bei der Implementierung einzelner komplexer
+Programmabschnitte sowie die Fehlersuche, das Refactoring und die Optimierung bestehender
+Implementierungen.
 
 **Lizenz:** Für dieses Repository ist derzeit keine Lizenz vergeben. Ohne Zustimmung darf
 der Code daher nicht weiterverwendet werden.

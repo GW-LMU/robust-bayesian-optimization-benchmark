@@ -33,6 +33,7 @@ from scipy import stats
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from preprocessing import config
+from postprocessing.plot_style import LABEL, PANEL, TICK, finish, pt
 
 PAIRS = [("GP_BO", "PROBO"), ("GP_BO", "STABLEOPT"), ("STABLEOPT", "PROBO")]
 ALGORITHMS = ["GP_BO", "PROBO", "STABLEOPT"]
@@ -163,11 +164,12 @@ def plot_wilcoxon_heatmaps(table, title, colorbar_label, out_path):
     functions = sorted(table["function"].unique())
     dims = sorted(table["dimension"].unique())
 
-    fig, axes = plt.subplots(len(intensities), len(comparisons),
-                             figsize=(3.6 * len(comparisons) + 1.2, 3.0 * len(intensities) + 0.9),
-                             squeeze=False)
-    for r, level in enumerate(intensities):
-        for c, comparison in enumerate(comparisons):
+    width = 9.5
+    fig, axes = plt.subplots(len(comparisons), len(intensities),
+                             figsize=(width, 1.75 * len(comparisons)),
+                             squeeze=False, layout="constrained")
+    for c, level in enumerate(intensities):
+        for r, comparison in enumerate(comparisons):
             ax = axes[r, c]
             sub = table[(table["intensity"] == level) & (table["comparison"] == comparison)]
             grid = sub.pivot(index="dimension", columns="function", values="r_rb").reindex(
@@ -178,8 +180,8 @@ def plot_wilcoxon_heatmaps(table, title, colorbar_label, out_path):
                 x, y = functions.index(row.function), dims.index(row.dimension)
                 significant = row.p_holm < 0.05
                 ax.text(x, y, f"×{format_factor(row.factor)}\n{stars(row.p_holm)}",
-                        ha="center", va="center", fontsize=9, color=INK if significant else MUTED,
-                        fontweight="bold" if significant else "normal")
+                        ha="center", va="center", fontsize=pt(TICK, width), color=INK if significant else MUTED,
+                        linespacing=1.0)
             # 2px-Spalt zwischen den Zellen in Hintergrundfarbe
             ax.set_xticks(np.arange(len(functions) + 1) - 0.5, minor=True)
             ax.set_yticks(np.arange(len(dims) + 1) - 0.5, minor=True)
@@ -187,26 +189,19 @@ def plot_wilcoxon_heatmaps(table, title, colorbar_label, out_path):
             ax.tick_params(which="minor", length=0)
             ax.set_xticks(range(len(functions)), [f"f{f}" for f in functions])
             ax.set_yticks(range(len(dims)), [f"d = {d}" for d in dims] if c == 0 else [])
-            ax.tick_params(colors=MUTED, labelsize=9, length=0)
+            ax.tick_params(colors=MUTED, labelsize=pt(TICK, width), length=0)
             for spine in ax.spines.values():
                 spine.set_visible(False)
-            if r == 0:
-                ax.set_title(comparison, fontsize=10, color=INK)
-            if c == 0:
-                ax.set_ylabel(f"Stufe {level:g}\nDimension", fontsize=9, color=INK)
-            if r == len(intensities) - 1:
-                ax.set_xlabel("BBOB-Funktion", fontsize=9, color=INK)
+            ax.set_title(f"{comparison}  (Stufe {level:g})", fontsize=pt(LABEL, width), color=INK)
+            if r == len(comparisons) - 1:
+                ax.set_xlabel("BBOB-Funktion", fontsize=pt(LABEL, width), color=INK)
 
-    bar = fig.colorbar(image, ax=axes, shrink=0.8, pad=0.02)
-    bar.set_label(colorbar_label, fontsize=9, color=INK)
-    bar.ax.tick_params(colors=MUTED, labelsize=8)
+    bar = fig.colorbar(image, ax=axes, shrink=0.6, aspect=30, pad=0.02)
+    bar.set_label(colorbar_label, fontsize=pt(LABEL, width), color=INK)
+    bar.ax.tick_params(colors=MUTED, labelsize=pt(TICK, width))
     bar.outline.set_visible(False)
 
-    fig.suptitle(title, fontsize=10, color=INK)
-    Path(out_path).parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_path, dpi=200, bbox_inches="tight")
-    plt.close(fig)
-    return out_path
+    return finish(fig, title, Path(out_path), width)
 
 
 def save_table(table, name):

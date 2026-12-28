@@ -1,10 +1,11 @@
 # ---------------------------------------------------------------
-# Nicht auf GitHub: Rohdaten, Abbildungen, Logs
-# Die Ergebnistabellen in benchmark/results/tables/ bleiben enthalten
+# Nicht auf GitHub: Rohdaten, Logs
+# Tabellen und Abbildungen des finalen Laufs bleiben enthalten
 # ---------------------------------------------------------------
 benchmark/results/*
 !benchmark/results/.gitkeep
 !benchmark/results/tables/
+!benchmark/results/figures/
 *.csv
 !benchmark/results/tables/*.csv
 *.xlsx

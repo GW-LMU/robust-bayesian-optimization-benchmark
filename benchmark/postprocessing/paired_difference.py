@@ -25,13 +25,16 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib.ticker import MultipleLocator
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from preprocessing import config
+from postprocessing.plot_style import LABEL, PANEL, TICK, finish, pt, side_labels
 from postprocessing.statistics import INK, MUTED, SCENARIO_LABELS, log, save_table
 from postprocessing.wilcoxon_iterations import (GRID, OPPONENT_COLORS, REFERENCE,
                                                 load_all_iterations)
 
+WIDTH = 15.0                    # Bildbreite in Zoll
 N_BOOTSTRAP = 2000
 CONFIDENCE = 0.95
 SEED = 12345
@@ -80,7 +83,8 @@ def paired_difference_curves(df, metric="simple_regret", reference=REFERENCE,
 def style(ax):
     """Einheitliches Aussehen eines Panels (Gitter, Rahmen)."""
     ax.grid(True, color=GRID, lw=0.6)
-    ax.tick_params(colors=MUTED, labelsize=8, length=0)
+    ax.tick_params(colors=MUTED, labelsize=pt(TICK, WIDTH), length=0)
+    ax.xaxis.set_major_locator(MultipleLocator(30))
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
     for side in ("left", "bottom"):
@@ -93,17 +97,6 @@ def symmetric_limit(values, minimum=0.5):
     if values.size == 0 or np.all(np.isnan(values)):
         return minimum
     return max(minimum, np.nanmax(values) * 1.05)
-
-
-def direction_labels(ax, kind, reference):
-    """Beschriftet, in welcher Richtung das Referenzverfahren besser ist."""
-    better_top = kind == "win_rate"
-    ax.text(0.98, 0.97 if better_top else 0.03, f"{reference} besser",
-            transform=ax.transAxes, fontsize=7, color=MUTED, ha="right",
-            va="top" if better_top else "bottom")
-    ax.text(0.98, 0.03 if better_top else 0.97, f"{reference} schlechter",
-            transform=ax.transAxes, fontsize=7, color=MUTED, ha="right",
-            va="bottom" if better_top else "top")
 
 
 def plot_intensity_facets(table, scenario, dimension, out_path, kind="difference",
@@ -125,7 +118,7 @@ def plot_intensity_facets(table, scenario, dimension, out_path, kind="difference
     neutral = 0.0 if kind == "difference" else 0.5
 
     fig, axes = plt.subplots(len(rows), len(functions), sharex=True, sharey="col",
-                             figsize=(3.4 * len(functions) + 0.8, 2.3 * len(rows) + 1.0),
+                             figsize=(WIDTH, 2.55 * len(rows)),
                              squeeze=False)
     for c, fn in enumerate(functions):
         column = sub[sub["function"] == fn]
@@ -146,16 +139,16 @@ def plot_intensity_facets(table, scenario, dimension, out_path, kind="difference
             ax.set_ylim(*((-limit, limit) if kind == "difference" else (0, 1)))
             style(ax)
             if r == 0:
-                ax.set_title(f"f{fn}", fontsize=10, color=INK)
+                ax.set_title(f"f{fn}", fontsize=pt(PANEL, WIDTH), color=INK)
             if c == 0:
                 is_scenario, intensity = row
                 row_label = f"Stufe {intensity:g}" if is_scenario else "nominal (0)"
                 ylabel = "Δ log10 Regret" if kind == "difference" else "Gewinnrate"
-                ax.set_ylabel(f"{row_label}\n{ylabel}", fontsize=9, color=INK)
+                ax.set_ylabel(f"{row_label}\n{ylabel}", fontsize=pt(LABEL, WIDTH), color=INK)
             if r == len(rows) - 1:
-                ax.set_xlabel("Iteration", fontsize=9, color=INK)
+                ax.set_xlabel("Iteration", fontsize=pt(LABEL, WIDTH), color=INK)
             if c == len(functions) - 1:
-                direction_labels(ax, kind, reference)
+                side_labels(ax, reference, kind == "win_rate", WIDTH)
 
     handles, names = {}, []
     for ax in axes.flat:                         # Legende aus allen Panels sammeln
@@ -163,12 +156,11 @@ def plot_intensity_facets(table, scenario, dimension, out_path, kind="difference
             if n not in handles:
                 handles[n] = h
                 names.append(n)
-    fig.legend([handles[n] for n in names], names, loc="lower center", ncol=len(names),
-               frameon=False, fontsize=9, bbox_to_anchor=(0.5, -0.01))
+    handles = [handles[n] for n in names]
     label = SCENARIO_LABELS.get(scenario, scenario)
     n_rep = int(sub["n"].max())
     if kind == "difference":
-        title = (f"Gepaarte Differenz log10(Regret {reference}) − log10(Regret Gegner), "
+        title = (f"Gepaarte Differenz log10(Regret {reference}) − log10(Regret Gegner)\n"
                  f"{label}, d = {dimension}, n = {n_rep} Wiederholungen\n"
                  f"Linie: Median · Band: {CONFIDENCE:.0%}-Bootstrap-KI · "
                  f"−1 = {reference} hat eine Größenordnung weniger Regret")
@@ -177,12 +169,8 @@ def plot_intensity_facets(table, scenario, dimension, out_path, kind="difference
                  f"n = {n_rep} Wiederholungen\n"
                  f"Band: {CONFIDENCE:.0%}-Bootstrap-KI · 0.5 = kein Unterschied · "
                  f"Gleichstand zählt halb")
-    fig.suptitle(title, fontsize=10, color=INK)
-    fig.tight_layout(rect=(0, 0.04, 1, 1))
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_path, dpi=200, bbox_inches="tight")
-    plt.close(fig)
-    return out_path
+    fig.tight_layout(w_pad=0.8, h_pad=0.8)
+    return finish(fig, title, out_path, WIDTH, handles, names, line_width=3.5)
 
 
 def plot_curves(table, scenario, intensity, out_path, kind="difference", ci_style="band",
@@ -203,7 +191,7 @@ def plot_curves(table, scenario, intensity, out_path, kind="difference", ci_styl
 
     fig, axes = plt.subplots(len(dims), len(functions), sharex=True,
                              sharey=(kind == "win_rate"),
-                             figsize=(3.4 * len(functions) + 0.8, 2.5 * len(dims) + 1.0),
+                             figsize=(WIDTH, 2.55 * len(dims)),
                              squeeze=False)
     for r, dim in enumerate(dims):
         for c, fn in enumerate(functions):
@@ -237,37 +225,31 @@ def plot_curves(table, scenario, intensity, out_path, kind="difference", ci_styl
                 ax.set_ylim(0, 1)
             style(ax)
             if r == 0:
-                ax.set_title(f"f{fn}", fontsize=10, color=INK)
+                ax.set_title(f"f{fn}", fontsize=pt(PANEL, WIDTH), color=INK)
             if c == 0:
                 ylabel = "Δ log10 Regret" if kind == "difference" else "Gewinnrate"
-                ax.set_ylabel(f"d = {dim}\n{ylabel}", fontsize=9, color=INK)
+                ax.set_ylabel(f"d = {dim}\n{ylabel}", fontsize=pt(LABEL, WIDTH), color=INK)
             if r == len(dims) - 1:
-                ax.set_xlabel("Iteration", fontsize=9, color=INK)
-            # Richtung in jedem Panel, da die y-Achsen der Differenz nicht geteilt sind
-            direction_labels(ax, kind, reference)
+                ax.set_xlabel("Iteration", fontsize=pt(LABEL, WIDTH), color=INK)
+            if c == len(functions) - 1:
+                side_labels(ax, reference, kind == "win_rate", WIDTH)
 
     handles, names = axes[0, 0].get_legend_handles_labels()
-    fig.legend(handles, names, loc="lower center", ncol=len(opponents), frameon=False,
-               fontsize=9, bbox_to_anchor=(0.5, -0.01))
     label = SCENARIO_LABELS.get(scenario, scenario)
     n_rep = int(sub["n"].max())
     ci_name = "Band" if ci_style == "band" else "Striche"
     if kind == "difference":
-        title = (f"Gepaarte Differenz log10(Regret {reference}) − log10(Regret Gegner), "
+        title = (f"Gepaarte Differenz log10(Regret {reference}) − log10(Regret Gegner)\n"
                  f"{label}, Stufe {intensity:g}, n = {n_rep} Wiederholungen\n"
                  f"Linie: Median · {ci_name}: {CONFIDENCE:.0%}-Bootstrap-KI · "
                  f"−1 = {reference} hat eine Größenordnung weniger Regret")
     else:
-        title = (f"Gewinnrate {reference}: Anteil der Wiederholungen mit kleinerem Regret, "
+        title = (f"Gewinnrate {reference}: Anteil der Wiederholungen mit kleinerem Regret\n"
                  f"{label}, Stufe {intensity:g}, n = {n_rep} Wiederholungen\n"
                  f"{ci_name}: {CONFIDENCE:.0%}-Bootstrap-KI · 0.5 = kein Unterschied · "
                  f"Gleichstand zählt halb")
-    fig.suptitle(title, fontsize=10, color=INK)
-    fig.tight_layout(rect=(0, 0.04, 1, 1))
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_path, dpi=200, bbox_inches="tight")
-    plt.close(fig)
-    return out_path
+    fig.tight_layout(w_pad=0.8, h_pad=0.8)
+    return finish(fig, title, out_path, WIDTH, handles, names, line_width=3.5)
 
 
 if __name__ == "__main__":

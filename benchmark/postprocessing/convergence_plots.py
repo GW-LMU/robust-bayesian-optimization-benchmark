@@ -16,11 +16,13 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib.ticker import MultipleLocator
 from scipy import stats
 
 # benchmark/ in den Suchpfad aufnehmen, damit "preprocessing" beim Direktaufruf gefunden wird
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from preprocessing import config
+from postprocessing.plot_style import LABEL, PANEL, TICK, finish, left_label, log_ticks, pt
 
 # Farben wie OPPONENT_COLORS in wilcoxon_iterations.py, PROBO zusaetzlich orange.
 # Die Reihenfolge bestimmt auch die Reihenfolge in der Legende; Verfahren ohne Daten
@@ -50,9 +52,8 @@ LEVEL_STYLES = [("#3987e5", "-"), ("#104281", "-")]
 NOMINAL_STYLE = ("#898781", "--")
 # Farben fuer Text, Achsenbeschriftung und Gitter der Standard-Optik
 INK, MUTED, GRID = "#0b0b0b", "#52514e", "#e1e0d9"
-# Schriftgroessen: Bildtitel, Funktionsname ueber den Spalten, Legende. Die Bilder sind
-# rund 21 Zoll breit und werden in der Arbeit stark verkleinert, daher groesser als ueblich.
-SUPTITLE_SIZE, FUNCTION_SIZE, LEGEND_SIZE = 16, 17, 17
+# Panelmasse in Zoll
+PANEL_W, PANEL_H = 3.0, 2.55
 
 # Robustheitsmetrik -> Achsenbeschriftung (M1-M6 siehe postprocessing/metrics.py)
 ROBUST_METRIC_LABELS = {
@@ -142,6 +143,7 @@ def style_axis(ax, optik="standard"):
         optik: "standard" oder "rodemann"
     """
     ax.set_yscale("log")
+    ax.xaxis.set_major_locator(MultipleLocator(30))
     if not geometric(optik):
         # Arithmetisches KI reicht oft unter 0 -> Achse nicht an den Baendern/Fehlerbalken,
         # sondern an den Mittelwertkurven ausrichten (auch ueber sharey-Nachbarn);
@@ -159,13 +161,13 @@ def style_axis(ax, optik="standard"):
         ax.grid(True, which="major", color="white", lw=0.6, alpha=0.6)
         ax.grid(True, which="minor", axis="x", color="white", lw=0.3, alpha=0.3)
         ax.set_axisbelow(True)
-        ax.tick_params(colors="#3a3a3a", labelsize=8)
+        ax.tick_params(colors="#3a3a3a", labelsize=pt(TICK, 5 * PANEL_W))
         for spine in ax.spines.values():
             spine.set_visible(False)
         return
     # Standard-Optik: helles Gitter, Rahmen nur links und unten
     ax.grid(True, which="major", color=GRID, lw=0.6)
-    ax.tick_params(colors=MUTED, labelsize=8)
+    ax.tick_params(colors=MUTED, labelsize=pt(TICK, 5 * PANEL_W))
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
     for side in ("left", "bottom"):
@@ -208,24 +210,19 @@ def fig_legend(fig, axes, optik="standard"):
     for ax in np.ravel(axes):
         for h, name in zip(*ax.get_legend_handles_labels()):
             handles.setdefault(name, h)
-    legend = fig.legend(list(handles.values()), list(handles), loc="lower center",
-                        ncol=len(handles), frameon=False, fontsize=LEGEND_SIZE,
-                        bbox_to_anchor=(0.5, 0.0), handlelength=2.2, columnspacing=2.5)
-    # Linien nur in der Legende dicker, die Kurven bleiben unveraendert
-    for line in legend.get_lines():
-        line.set_linewidth(4)
-    # unten Platz fuer die Legende freihalten (0.5 Zoll, unabhaengig von der Bildhoehe)
-    fig.tight_layout(rect=(0, 0.5 / fig.get_figheight(), 1, 1))
+    return list(handles.values()), list(handles)
 
 
 def load(csv_path):
     """Laedt die Ergebnis-CSV und behaelt nur erfolgreiche Laeufe (status == "ok").
 
     Parameter:
-        csv_path: Pfad zur Ergebnis-CSV
+        csv_path: Pfad zur Ergebnis-CSV oder bereits geladener DataFrame
 
     Rueckgabe: DataFrame mit den Einstellungs- und Metrikspalten.
     """
+    if isinstance(csv_path, pd.DataFrame):
+        return csv_path             # schon geladen und gefiltert (result_plots.py)
     # Nur vorhandene Spalten laden (aeltere CSVs haben noch M1-M6 ohne Regel-Suffix)
     wanted = {"algorithm", "function", "dimension", "scenario", "intensity",
               "repetition", "iteration", "status", *METRIC_LABELS}
@@ -263,7 +260,7 @@ def plot_convergence_per_algorithm(csv_path, out_dir=None, metric="simple_regret
         for scen in scenarios:
             # kein sharey: f1 und f11 liegen Groessenordnungen auseinander, daher je Panel eigene y-Achse
             fig, axes = plt.subplots(len(dims), len(functions),
-                                     figsize=(4.2 * len(functions), 2.9 * len(dims)),
+                                     figsize=(PANEL_W * len(functions), PANEL_H * len(dims)),
                                      sharex=True, squeeze=False)
             for r, dim in enumerate(dims):
                 for c, fn in enumerate(functions):
@@ -281,20 +278,21 @@ def plot_convergence_per_algorithm(csv_path, out_dir=None, metric="simple_regret
                     style_axis(ax, optik)
                     # Beschriftung nur am Rand: Funktion oben, Dimension links, Iteration unten
                     if r == 0:
-                        ax.set_title(f"f{fn}", fontsize=FUNCTION_SIZE, fontweight="bold", color=INK)
+                        ax.set_title(f"f{fn}", fontsize=pt(PANEL, 5 * PANEL_W), color=INK)
                     if c == 0:
-                        ax.set_ylabel(f"d = {dim}\n{METRIC_LABELS[metric]} (log)", fontsize=9, color=INK)
+                        ax.set_ylabel(f"d = {dim}", fontsize=pt(LABEL, 5 * PANEL_W), color=INK)
                     if r == len(dims) - 1:
-                        ax.set_xlabel("Iteration", fontsize=9, color=INK)
-            fig.suptitle(f"{METRIC_LABELS[metric]}: {algo} – {SCENARIO_LABELS[scen]} vs. nominal\n"
+                        ax.set_xlabel("Iteration", fontsize=pt(LABEL, 5 * PANEL_W), color=INK)
+            title = (f"{METRIC_LABELS[metric]}: {algo} – {SCENARIO_LABELS[scen]} vs. nominal\n"
                          f"{mean_label(optik)} über {n_rep} Wiederholungen, "
-                         f"{'Fehlerbalken' if optik == 'rodemann' else 'Band'} = 95%-KI",
-                         fontsize=SUPTITLE_SIZE, color=INK)
-            fig_legend(fig, axes, optik)
+                         f"{'Fehlerbalken' if optik == 'rodemann' else 'Band'} = 95%-KI")
+            for ax in axes.flat:
+                log_ticks(ax, 5 * PANEL_W)
+            fig.tight_layout(w_pad=0.8, h_pad=0.8)
+            left_label(fig, f"{METRIC_LABELS[metric]} (log)", 5 * PANEL_W)
             optik_suffix = "_rodemann" if optik == "rodemann" else ""
             out_path = out_dir / f"{metric}_{algo}_{scen}{optik_suffix}.png"
-            fig.savefig(out_path, dpi=200)
-            plt.close(fig)
+            finish(fig, title, out_path, 5 * PANEL_W, *fig_legend(fig, axes), line_width=3.5)
             paths.append(out_path)
     return paths
 
@@ -322,7 +320,7 @@ def plot_convergence_by_function(csv_path, out_path=None, metric="simple_regret"
     n_rep = df["repetition"].nunique()
 
     # kein sharey: f1 und f11 liegen Groessenordnungen auseinander, daher je Panel eigene y-Achse
-    fig, axes = plt.subplots(len(dims), len(functions), figsize=(4.2 * len(functions), 2.9 * len(dims)),
+    fig, axes = plt.subplots(len(dims), len(functions), figsize=(PANEL_W * len(functions), PANEL_H * len(dims)),
                              sharex=True, squeeze=False)
     for r, dim in enumerate(dims):
         for c, fn in enumerate(functions):
@@ -336,19 +334,21 @@ def plot_convergence_by_function(csv_path, out_path=None, metric="simple_regret"
             style_axis(ax, optik)
             # Beschriftung nur am Rand: Funktion oben, Dimension links, Iteration unten
             if r == 0:
-                ax.set_title(f"f{fn}", fontsize=FUNCTION_SIZE, fontweight="bold", color=INK)
+                ax.set_title(f"f{fn}", fontsize=pt(PANEL, 5 * PANEL_W), color=INK)
             if c == 0:
-                ax.set_ylabel(f"d = {dim}\n{METRIC_LABELS[metric]} (log)", fontsize=9, color=INK)
+                ax.set_ylabel(f"d = {dim}", fontsize=pt(LABEL, 5 * PANEL_W), color=INK)
             if r == len(dims) - 1:
-                ax.set_xlabel("Iteration", fontsize=9, color=INK)
-    fig.suptitle(f"{METRIC_LABELS[metric]} pro Funktion – {SCENARIO_LABELS[scenario]} (Stufe {intensity:g})\n"
+                ax.set_xlabel("Iteration", fontsize=pt(LABEL, 5 * PANEL_W), color=INK)
+    title = (f"{METRIC_LABELS[metric]} pro Funktion – {SCENARIO_LABELS[scenario]} (Stufe {intensity:g})\n"
                  f"{mean_label(optik)} über {n_rep} Wiederholungen, "
-                 f"{'Fehlerbalken' if optik == 'rodemann' else 'Band'} = 95%-KI", fontsize=SUPTITLE_SIZE, color=INK)
-    fig_legend(fig, axes, optik)
+                 f"{'Fehlerbalken' if optik == 'rodemann' else 'Band'} = 95%-KI")
+    for ax in axes.flat:
+        log_ticks(ax, 5 * PANEL_W)
+    fig.tight_layout(w_pad=0.8, h_pad=0.8)
+    left_label(fig, f"{METRIC_LABELS[metric]} (log)", 5 * PANEL_W)
     optik_suffix = "_rodemann" if optik == "rodemann" else ""
     out_path = out_path or config.run_figures_dir(csv_path, "konvergenz") / f"{metric}_dim_x_funktion_{scenario}_{intensity:g}{optik_suffix}.png"
-    fig.savefig(out_path, dpi=200)
-    plt.close(fig)
+    finish(fig, title, out_path, 5 * PANEL_W, *fig_legend(fig, axes), line_width=3.5)
     return out_path
 
 

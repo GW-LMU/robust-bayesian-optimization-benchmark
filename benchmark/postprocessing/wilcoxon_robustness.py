@@ -74,7 +74,7 @@ def plot_robustness_heatmap(table, out_path, scenario=None):
     algorithms = list(dict.fromkeys(table["A"]))
     return plot_checkpoint_heatmap(
         table, out_path, row_key="A", row_values=algorithms, transpose=True,
-        row_title=lambda a: f"{a}\ngestört vs. nominal",
+        row_title=lambda a: a,
         colorbar_label="Effektstärke r_rb\n← Regret sinkt   ·   Regret steigt (Robustheitsverlust) →",
         title=title)
 
