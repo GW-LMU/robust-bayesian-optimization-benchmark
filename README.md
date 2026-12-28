@@ -220,8 +220,11 @@ gestellt hat. Es liegt diesem Repository nicht bei und wird nur nach Rücksprach
 weitergegeben. Die BBOB-Funktionen stammen aus der COCO-Plattform
 (Paket `coco-experiment`), GP-Modelle und Akquisitionsoptimierung aus BoTorch und GPyTorch.
 
-**KI-Nutzung:** Bei der Programmierung und Dokumentation wurde Claude (Anthropic) als
-Hilfsmittel eingesetzt.
+**KI-Nutzung:** Im Rahmen der Entwicklung der Experi-
+mentierumgebung wurde insbesondere Claude unterstützend eingesetzt. Die Nutzung konzen-
+trierte sich auf die Klärung technischer Fragestellungen, die Unterstützung bei der Implemen-
+tierung einzelner komplexer Programmabschnitte sowie die Fehlersuche, das Refactoring und
+die Optimierung bestehender Implementierungen.
 
 **Lizenz:** Für dieses Repository ist derzeit keine Lizenz vergeben. Ohne Zustimmung darf
 der Code daher nicht weiterverwendet werden.
