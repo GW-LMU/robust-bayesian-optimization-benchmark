@@ -1,7 +1,7 @@
 """STABLE OPT (Bogunovic et al. 2018) für die Pipeline.
 
 Gleiches GP-Modell wie GP_BO (Matern-3/2 mit ARD, LogNormal-Priors), damit sich die
-Verfahren nur in der Akquisition unterscheiden. Szenario prior_error: die
+Verfahren vor allem in der Akquisition unterscheiden. Szenario prior_error: die
 Mean-Konstante wird wie bei GP_BO eingefroren.
 """
 

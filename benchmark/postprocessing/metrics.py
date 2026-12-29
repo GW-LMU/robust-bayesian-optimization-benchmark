@@ -2,7 +2,7 @@
 #
 # Robustheitsmetriken für den EMPFOHLENEN Punkt x eines BO-Laufs.
 #
-# Alle Metriken werden auf der Wahren, rauschfreien BBOB-Funktion f berechnet
+# Alle Metriken werden auf der wahren, rauschfreien BBOB-Funktion f berechnet
 # (nicht auf den beobachteten next_y, die je nach Szenario gestört sind).
 # Gerechnet wird im Minimierungs-Sinn von COCO und immer als Regret relativ
 # zu f_opt:  0 = optimal, größer = schlechter. Damit sind alle Metriken

@@ -41,13 +41,13 @@ def latest_results_csv():
 # des Verfahrens uebergeben (siehe experiment_runner.select_and_run_variant).
 # Kernel der BoTorch-Verfahren (GP_BO, RP_BO, STABLEOPT): "RBF_ARD", "Matern52_ARD"
 # oder "Matern32_ARD", jeweils mit dimensionsskaliertem LogNormal-Prior (Hvarfner et al. 2024).
-# Surrogat-Kernel einheitlich Matern-3/2, damit Unterschiede nicht von der Kernel-Familie kommen.
-# Abweichungen (methodisch bedingt, siehe docs/VERFAHREN.md):
+# Surrogat-Kernel Matern-3/2, um Unterschiede durch die Kernel-Familie zu verringern (Ausnahme AIRBO).
+# Abweichungen (siehe docs/VERFAHREN.md):
 #   PROBO: Matern-3/2 mit ARD wie die anderen, aber mit Outputscale.
 #          PROBO fuer dim > 1 (Paper: nur dim = 1) baut auf Rodemanns unveroeffentlichtem
 #          Notebook homo_bo_compare_af.ipynb auf; ARD und Matern-3/2 in R^d sind ergaenzt.
-#   AIRBO: Surrogat ist der MMD-Kernel ueber Punktwolken mit RBF-Basiskernel (Yang et al. 2023),
-#          als Kern des Verfahrens bewusst unveraendert.
+#   AIRBO: Surrogat ist der MMD-Kernel ueber Punktwolken (Yang et al. 2023), hier
+#          vereinfachend mit RBF-Basiskernel statt mehrerer Rational-Quadratic-Kernel.
 ALGORITHM_CONFIGS = {
 
     "GP_BO": {

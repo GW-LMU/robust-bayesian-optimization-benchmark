@@ -39,7 +39,7 @@ Für stark verschobene Daten gilt ein zweiter Fall, siehe `_credal_width_factor`
 | τ, ρ, c | 1, 1, 1 |
 | Focus Search | 1.000 Punkte × 5 Runden × 5 Neustarts |
 
-Abweichungen vom Original:
+Abweichungen vom Original und Unterschiede zu den anderen Verfahren:
 
 - **Mehrere Dimensionen:** Die Originalarbeit behandelt d = 1. Die Erweiterung auf d > 1 ist
   heuristisch, ihre theoretischen Eigenschaften sind nicht nachgewiesen. Grundlage ist das
@@ -59,7 +59,14 @@ Abweichungen vom Original:
 - **Breite mit Beträgen im zweiten Fall:** Ohne sie könnte die Breite negativ werden.
 - **Vorzeichen:** Der übernommene Modellkern maximiert. `probo.py` übergibt deshalb −y und
   negiert das Ergebnis.
-- **Standardabweichung** statt Varianz in der GLCB, wie in Definition 11 der Arbeit, nach Rücksprache mit Rodemann
+- **Rauschfreies Modell:** PROBO rechnet ohne Beobachtungsrauschen (bei der Anpassung fest
+  10⁻⁶, im Posterior nur Jitter 10⁻⁸). Die anderen Verfahren schätzen eine Rauschvarianz mit.
+  Das ist vor allem im Szenario `stochastic_input` zu beachten.
+- **Outputscale:** PROBO schätzt zusätzlich einen Outputscale. GP_BO, STABLEOPT und RP_BO
+  verwenden keinen.
+
+Abweichung vom Notebook: Die GLCB verwendet die **Standardabweichung** statt der Varianz, wie in
+Definition 11 der Originalarbeit und nach Rücksprache mit Rodemann.
 
 ## STABLEOPT
 
@@ -77,7 +84,8 @@ ausgewertet wird x̃ + δ*
 | ε | 0,25 |
 | Störungsmenge | Würfel, angenähert durch 64 Zufallspunkte, die Null und die Achsenpunkte |
 
-Das GP-Modell ist dasselbe wie bei GP_BO. Unterschiede kommen daher nur aus der Akquisition.
+Das GP-Modell ist dasselbe wie bei GP_BO. Unterschiede kommen daher vor allem aus der
+Akquisition, ihrer Optimierung und dem ausgewerteten Punkt.
 Die Regret-Werte beziehen sich auf den tatsächlich ausgewerteten Punkt x̃ + δ*. Der robuste
 Kandidat steht zusätzlich in der Spalte `x_rec_ROBUST`.
 
@@ -98,7 +106,8 @@ k(P, Q) = s · exp(−α · MMD²(P, Q))
 | σ | wahre Störung im Szenario `stochastic_input`, sonst 0,25 |
 
 - Eigene, kompakte Umsetzung nach den Formeln der Arbeit, nicht der Originalcode.
-- Basiskernel ist RBF statt Matérn-3/2, da er Teil des Verfahrens ist.
+- Als Basiskernel wird vereinfachend RBF mit ARD verwendet. Die Originalarbeit nutzt eine
+  Kombination mehrerer Rational-Quadratic-Kernel (Yang et al., 2023, S. 17).
 - AIRBO kennt im Szenario `stochastic_input` die Stärke der Störung. Die Originalarbeit
   setzt das voraus. Die anderen Verfahren erhalten diese Information nicht.
 

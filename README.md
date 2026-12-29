@@ -25,7 +25,7 @@ mit einem falschen Prior und mit verrauschten Eingaben zurechtkommen.
 
 **Verfahren**
 
-| Name im Code | Verfahren | Robust gegenüber | Quelle |
+| Name im Code | Verfahren | Ausgelegt auf Robustheit gegenüber | Quelle |
 |---|---|---|---|
 | `GP_BO` | Standard-GP-BO | – (Referenz) | Garnett (2023) |
 | `PROBO` | Prior-Mean-Robust BO | falschem Prior-Mittelwert | Rodemann & Augustin (2024) |
@@ -156,9 +156,10 @@ Alle Einstellungen stehen in [benchmark/preprocessing/config.py](benchmark/prepr
 ## 7. Auswertung
 
 Ohne Angabe einer Datei nehmen die Skripte die neueste CSV in `results/raw/`. Die Rohdaten
-der Arbeit sind hier nicht enthalten (siehe [Abschnitt 9](#9-daten)). Liegt das ZIP in
-`results/raw/`, wird es direkt gelesen, Entpacken ist nicht nötig. Das Einlesen und Zeichnen
-dauert mehrere Minuten, da die Daten entpackt 2,6 GB groß sind.
+der Arbeit sind hier nicht enthalten (siehe [Abschnitt 9](#9-daten)). Das ZIP wird direkt
+gelesen, Entpacken ist nicht nötig. Der Pfad muss dafür wie unten angegeben werden, da die
+automatische Suche nur CSV-Dateien findet. Das Einlesen und Zeichnen dauert mehrere Minuten,
+da die Daten entpackt 2,6 GB groß sind.
 
 Die Tabellen und Abbildungen der Arbeit sowie einige ergänzende Abbildungen erzeugen
 diese Skripte:
@@ -216,7 +217,8 @@ gehört danach in den Ordner `benchmark/results/raw/`.
   (`homo_bo_compare_af.ipynb`). Eigene Anpassungen sind unter anderem der Matérn-3/2-Kernel
   für d > 1 und eine geschätzte Längenskala je Dimension (ARD).
 - **AIRBO** ist eine eigene, kompakte Umsetzung nach den Formeln der Originalarbeit, nicht
-  der Originalcode.
+  der Originalcode. Als Basiskernel wird vereinfachend RBF statt der dort verwendeten
+  Kombination mehrerer Rational-Quadratic-Kernel eingesetzt.
 - **RP_BO** ist auf Ausreißer in den Beobachtungen ausgelegt. Keines der Szenarien erzeugt
   solche Ausreißer direkt.
 - **M1–M6:** Der Code berechnet sechs weitere Robustheitsmetriken. Sie stehen in den
@@ -234,14 +236,19 @@ gestellt hat. Es liegt diesem Repository nicht bei und wird nur nach Rücksprach
 weitergegeben. Die BBOB-Funktionen stammen aus der COCO-Plattform
 (Paket `coco-experiment`), GP-Modelle und Akquisitionsoptimierung aus BoTorch und GPyTorch.
 
-**KI-Nutzung:** Im Rahmen der Entwicklung der Experimentierumgebung wurde insbesondere Claude
-unterstützend eingesetzt. Die Nutzung konzentrierte sich auf die Klärung technischer
+**KI-Nutzung:** Im Rahmen der Bachelorarbeit wurden ChatGPT (OpenAI) und Claude (Anthropic) als
+unterstützende Werkzeuge eingesetzt. Bei der Entwicklung der Experimentierumgebung wurde
+insbesondere Claude unterstützend eingesetzt. Die Nutzung konzentrierte sich auf die Klärung technischer
 Fragestellungen, die Unterstützung bei der Implementierung einzelner komplexer
 Programmabschnitte sowie die Fehlersuche, das Refactoring und die Optimierung bestehender
-Implementierungen.
+Implementierungen. Darüber hinaus wurde Claude zur Überprüfung und Dokumentation des
+Programmcodes sowie zur Unterstützung bei der technischen Durchführung und Überwachung der
+Experimente eingesetzt. Die KI-Werkzeuge unterstützten außerdem die technische Umsetzung und
+Überprüfung der statistischen Auswertungsverfahren. Die vollständige Erklärung steht in der
+Arbeit im Abschnitt „KI-Hilfsmittel“.
 
-**Lizenz:** Für dieses Repository ist derzeit keine Lizenz vergeben. Ohne Zustimmung darf
-der Code daher nicht weiterverwendet werden.
+**Lizenz:** Für dieses Repository ist derzeit keine Lizenz vergeben. Für eine
+Weiterverwendung des Codes bitte Rücksprache mit dem Autor halten.
 
 **Zentrale Quellen**
 

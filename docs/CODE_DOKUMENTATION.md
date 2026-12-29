@@ -113,7 +113,7 @@ Dimension). Das sind 5 Checkpoints × 4 Gegner = 20 Tests bzw. 5 Checkpoints × 
 
 ## Konventionen
 
-- Kommentare im Code sind deutsch und ohne Umlaute geschrieben.
+- Kommentare im Code sind deutsch.
 - Skripte starten immer aus `benchmark/`, sonst werden die Module nicht gefunden.
 - `f_obs` sind beobachtete, möglicherweise gestörte Werte. `f_true` sind wahre Werte und
   dienen nur der Bewertung.

@@ -16,7 +16,7 @@
 #
 # Mehrfachtests: Holm-Korrektur über alle Tests eines Settings, also über
 # Checkpoints x Gegner (hier 5 x 4 = 20 Tests). Durch die wenigen, vorab
-# festgelegten Checkpoints bleibt die Korrektur scharf genug.
+# festgelegten Checkpoints bleibt die Zahl der Tests begrenzt.
 
 import sys
 from pathlib import Path

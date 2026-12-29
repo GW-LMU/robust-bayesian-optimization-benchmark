@@ -6,7 +6,7 @@ from main_processing.scenarios.nominal import build_tensor   # gemeinsames Start
 
 
 # Szenario "stochastischer Input": Der Optimierer wählt x, ausgewertet wird
-# aber an x + xi mit xi ~ N(0, sigma^2 I) - bei Jeder Auswertung (Startpunkte
+# aber an x + xi mit xi ~ N(0, sigma^2 I) - bei jeder Auswertung (Startpunkte
 # und Iterationen) mit frischem xi. Gespeichert wird das unverrauschte x,
 # d. h. das Modell sieht (x, f(x + xi)).
 # rng kommt pro Wiederholung aus dem experiment_runner

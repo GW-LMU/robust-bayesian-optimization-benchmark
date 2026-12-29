@@ -27,7 +27,7 @@ from main_processing.scenarios.prior_error import run_prior_error_function, eval
 from main_processing.scenarios.stochastic_input import run_stochastic_input_function, evaluate_stochastic_input_function
 
 
-# Namen der Metriken aus postprocessing.metrics.compute_all_metrics -> Spalten M1 ... M6 hier nur mitgrechnet
+# Namen der Metriken aus postprocessing.metrics.compute_all_metrics -> Spalten M1 ... M6 hier nur mitgerechnet
 METRIC_COLUMNS = {
     "nominal_regret": "M1",
     "expected_performance": "M2",

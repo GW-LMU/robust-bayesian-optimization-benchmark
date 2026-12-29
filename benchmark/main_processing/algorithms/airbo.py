@@ -10,6 +10,7 @@ P_x = N(x, noise_std^2 * I). Sie wird durch eine Punktwolke um x dargestellt.
 Bestandteile:
   - Kernel (Gl. 8/9): vergleicht zwei Wolken über ihren MMD-Abstand,
     k(P,Q) = s * exp(-alpha * MMD^2(P,Q)), mit RBF-ARD als Basiskernel
+    (vereinfacht; das Paper kombiniert mehrere Rational-Quadratic-Kernel, S. 17)
   - Nyström-Näherung (Gl. 12): wenige gewichtete Punkte ersetzen die ganze Wolke
     und sparen Rechenzeit
   - Hyperparameter: Längenskalen, alpha, s, Rauschen und Prior-Mittelwert werden
@@ -46,7 +47,7 @@ _NOISE_MIN = 1e-4                   # wie GP_BO (standardisierte y)
 
 
 def _rbf(A, B, lengthscale):
-    """RBF-ARD-Basiskernel (Gl. 8) zwischen den letzten beiden Achsen von A und B."""
+    """RBF-ARD-Basiskernel (k in Gl. 8) zwischen den letzten beiden Achsen von A und B."""
     A = A / lengthscale
     B = B / lengthscale
     sqdist = (A**2).sum(-1)[..., :, None] + (B**2).sum(-1)[..., None, :] - 2 * A @ B.transpose(-1, -2)
