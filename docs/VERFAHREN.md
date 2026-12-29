@@ -54,12 +54,12 @@ Abweichungen vom Original:
   | Längenskalen | eine gemeinsame, fest auf 1 | je Dimension eine geschätzte (ARD) |
   | Optimierung der Akquisition | L-BFGS-B, ein zufälliger Startpunkt | Focus Search wie in der Originalarbeit |
 
-- **c = 1 statt 50** (Standardwert im übernommenen Code): Mit c = 50 überwiegt die Breite auf
-  standardisierten Werten so stark, dass das Verfahren fast nur noch erkundet.
+- **c = 1 statt 50** (Standardwert im übernommenen Code): Mit c = 50 könnte die Breite auf
+  standardisierten Werten so stark überwiegen, dass das Verfahren fast nur noch erkundet.
 - **Breite mit Beträgen im zweiten Fall:** Ohne sie könnte die Breite negativ werden.
 - **Vorzeichen:** Der übernommene Modellkern maximiert. `probo.py` übergibt deshalb −y und
   negiert das Ergebnis.
-- **Standardabweichung** statt Varianz in der GLCB, wie in Definition 11 der Arbeit.
+- **Standardabweichung** statt Varianz in der GLCB, wie in Definition 11 der Arbeit, nach Rücksprache mit Rodemann
 
 ## STABLEOPT
 
