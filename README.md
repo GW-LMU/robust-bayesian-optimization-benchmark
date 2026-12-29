@@ -243,9 +243,7 @@ Fragestellungen, die Unterstützung bei der Implementierung einzelner komplexer
 Programmabschnitte sowie die Fehlersuche, das Refactoring und die Optimierung bestehender
 Implementierungen. Darüber hinaus wurde Claude zur Überprüfung und Dokumentation des
 Programmcodes sowie zur Unterstützung bei der technischen Durchführung und Überwachung der
-Experimente eingesetzt. Die KI-Werkzeuge unterstützten außerdem die technische Umsetzung und
-Überprüfung der statistischen Auswertungsverfahren. Die vollständige Erklärung steht in der
-Arbeit im Abschnitt „KI-Hilfsmittel“.
+Experimente eingesetzt. 
 
 **Lizenz:** Für dieses Repository ist derzeit keine Lizenz vergeben. Für eine
 Weiterverwendung des Codes bitte Rücksprache mit dem Autor halten.
