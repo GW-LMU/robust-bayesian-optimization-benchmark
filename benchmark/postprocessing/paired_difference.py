@@ -1,22 +1,22 @@
 # postprocessing/paired_difference.py
 #
 # Deskriptiver Verlauf des Unterschieds PROBO gegen jedes andere Verfahren:
-# Effektstaerke mit Konfidenzband je Iteration statt eines p-Werts.
+# Effektstärke mit Konfidenzband je Iteration statt eines p-Werts.
 #
-# Pro Setting (Szenario x Intensitaet x Funktion x Dimension), Gegner B und
-# Iteration t, gepaart ueber Wiederholung r (gleiche Seeds, wie statistics.py):
+# Pro Setting (Szenario x Intensität x Funktion x Dimension), Gegner B und
+# Iteration t, gepaart über Wiederholung r (gleiche Seeds, wie statistics.py):
 #     d_r(t) = log10(m_PROBO,r(t)) - log10(m_B,r(t))
 #
-#   Median d(t)   -> d < 0: PROBO besser; -1 = eine Groessenordnung weniger Regret
+#   Median d(t)   -> d < 0: PROBO besser; -1 = eine Größenordnung weniger Regret
 #                    (10^median(d) ist der Faktor aus statistics.py)
-#   95 %-Band     -> Perzentil-Bootstrap des Medians ueber die Wiederholungen.
-#                    Es werden ganze Wiederholungen gezogen, dieselben fuer alle
-#                    Iterationen, damit das Band den Verlauf eines Laufs erhaelt.
-#   Gewinnrate(t) -> Anteil der Wiederholungen mit d_r(t) < 0, Gleichstand zaehlt
-#                    halb. Gepaartes Gegenstueck zu Vargha-Delaneys A12
+#   95 %-Band     -> Perzentil-Bootstrap des Medians über die Wiederholungen.
+#                    Es werden ganze Wiederholungen gezogen, dieselben für alle
+#                    Iterationen, damit das Band den Verlauf eines Laufs erhält.
+#   Gewinnrate(t) -> Anteil der Wiederholungen mit d_r(t) < 0, Gleichstand zählt
+#                    halb. Gepaartes Gegenstück zu Vargha-Delaneys A12
 #                    (0.5 = kein Unterschied, 1 = PROBO in jeder Wiederholung besser).
 #
-# Die Baender sind beschreibend (wann und wie stark?). Signifikanztests an festen
+# Die Bänder sind beschreibend (wann und wie stark?). Signifikanztests an festen
 # Checkpoints: wilcoxon_iterations.py.
 
 import sys
@@ -59,7 +59,7 @@ def paired_difference_curves(df, metric="simple_regret", reference=REFERENCE,
             other = wide[opponent]
             reps = ref.columns.intersection(other.columns)
             d = pd.DataFrame(log(ref[reps]) - log(other[reps]), index=wide.index)
-            # Nur Wiederholungen, die bei beiden Verfahren ueber alle Iterationen vorliegen
+            # Nur Wiederholungen, die bei beiden Verfahren über alle Iterationen vorliegen
             d = d.loc[:, d.notna().all()].to_numpy()
             if d.shape[1] < 2:
                 continue
@@ -92,7 +92,7 @@ def style(ax):
 
 
 def symmetric_limit(values, minimum=0.5):
-    """Halbe Hoehe einer um 0 symmetrischen y-Achse; leere Panels bekommen das Minimum."""
+    """Halbe Höhe einer um 0 symmetrischen y-Achse; leere Panels bekommen das Minimum."""
     values = np.abs(np.asarray(values, dtype=float))
     if values.size == 0 or np.all(np.isnan(values)):
         return minimum
@@ -101,15 +101,15 @@ def symmetric_limit(values, minimum=0.5):
 
 def plot_intensity_facets(table, scenario, dimension, out_path, kind="difference",
                           reference=REFERENCE, nominal="nominal"):
-    """Ein Bild pro Szenario und Dimension: Zeilen = Intensitaet, Spalten = Funktion,
+    """Ein Bild pro Szenario und Dimension: Zeilen = Intensität, Spalten = Funktion,
     je Panel Median-Linie und 95 %-Band pro Gegner.
-    Die nominale Stufe (Intensitaet 0, eigenes Szenario in den Daten) steht als
+    Die nominale Stufe (Intensität 0, eigenes Szenario in den Daten) steht als
     Referenz in der obersten Zeile. y-Achse je Spalte geteilt, damit man von oben
-    nach unten sieht, wie sich der Abstand mit der Intensitaet aendert."""
+    nach unten sieht, wie sich der Abstand mit der Intensität ändert."""
     sub = table[(table["dimension"] == dimension)
                 & table["scenario"].isin([scenario, nominal])].copy()
     sub["row"] = list(zip(sub["scenario"] != nominal, sub["intensity"]))
-    rows = sorted(sub["row"].unique())          # nominal zuerst, dann steigende Intensitaet
+    rows = sorted(sub["row"].unique())          # nominal zuerst, dann steigende Intensität
     functions = sorted(sub["function"].unique())
     opponents = [o for o in OPPONENT_COLORS if o in sub["B"].unique()]
     opponents += [o for o in sub["B"].unique() if o not in opponents]
@@ -175,7 +175,7 @@ def plot_intensity_facets(table, scenario, dimension, out_path, kind="difference
 
 def plot_curves(table, scenario, intensity, out_path, kind="difference", ci_style="band",
                 reference=REFERENCE):
-    """Ein Bild pro Szenario und Intensitaet: Zeilen = Dimension, Spalten = Funktion,
+    """Ein Bild pro Szenario und Intensität: Zeilen = Dimension, Spalten = Funktion,
     je Panel Linie (Median bzw. Gewinnrate) und 95 %-Intervall pro Gegner.
     kind     = "difference" (log10-Differenz) oder "win_rate" (Gewinnrate)
     ci_style = "band" (durchgehendes Band) oder "errorbar" (senkrechter Strich mit
@@ -267,7 +267,7 @@ if __name__ == "__main__":
                     table, scenario, intensity,
                     out_dir / f"{name}_{scenario}_{intensity:g}_{metric}{suffix}.png",
                     kind, ci_style))
-    # Facetten nach Intensitaet: ein Bild pro Robustheits-Szenario und Dimension
+    # Facetten nach Intensität: ein Bild pro Robustheits-Szenario und Dimension
     for scenario in [s for s in table["scenario"].unique() if s != "nominal"]:
         for dimension in sorted(table["dimension"].unique()):
             for kind, name in (("difference", "differenz"), ("win_rate", "gewinnrate")):

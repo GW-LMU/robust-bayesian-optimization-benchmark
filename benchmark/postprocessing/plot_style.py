@@ -1,22 +1,22 @@
 # postprocessing/plot_style.py
 #
-# Gemeinsame Schriftgroessen und Anordnung aller Abbildungen. Die Bilder werden im
+# Gemeinsame Schriftgrößen und Anordnung aller Abbildungen. Die Bilder werden im
 # LaTeX-Dokument auf die Textbreite (rund 6,3 Zoll) verkleinert. Deshalb stehen hier
-# die Groessen, die GEDRUCKT herauskommen sollen; pt() rechnet sie auf die Bildbreite um.
+# die Größen, die GEDRUCKT herauskommen sollen; pt() rechnet sie auf die Bildbreite um.
 
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.ticker import FuncFormatter, LogLocator, NullFormatter
 
 PRINT_WIDTH = 6.3                 # Textbreite im Dokument in Zoll
-TITLE, SUBTITLE = 8.6, 7.2        # Ueberschrift, zweite Zeile (Erlaeuterung)
-PANEL, LEGEND = 8.6, 8.2          # Funktions-/Verfahrensname ueber den Spalten, Legende
+TITLE, SUBTITLE = 8.6, 7.2        # Überschrift, zweite Zeile (Erläuterung)
+PANEL, LEGEND = 8.6, 8.2          # Funktions-/Verfahrensname über den Spalten, Legende
 LABEL, TICK, NOTE = 7.2, 6.4, 5.6 # Achsenbeschriftung, Zahlen, Hinweise im Panel
 INK, MUTED = "#0b0b0b", "#52514e"
 
 
 def pt(printed, fig_width):
-    """Schriftgroesse im Bild, damit sie bei voller Textbreite 'printed' pt gross ist."""
+    """Schriftgröße im Bild, damit sie bei voller Textbreite 'printed' pt groß ist."""
     return printed * fig_width / PRINT_WIDTH
 
 
@@ -40,7 +40,7 @@ def left_label(fig, text, fig_width):
 
 
 def _short_number(value, _):
-    """0.5, 20, 1000 ausgeschrieben, sehr grosse/kleine Werte als 2·10^7."""
+    """0.5, 20, 1000 ausgeschrieben, sehr große/kleine Werte als 2·10^7."""
     if 1e-3 <= value < 1e4:
         return f"{value:g}"
     exponent = int(np.floor(np.log10(value) + 1e-9))
@@ -61,7 +61,7 @@ def log_ticks(ax, fig_width):
 
 
 def _wrapped(fig, x, y, line, size, color, max_width):
-    """Text setzen und auf max_width (Zoll) umbrechen, Zeilen moeglichst gleich lang."""
+    """Text setzen und auf max_width (Zoll) umbrechen, Zeilen möglichst gleich lang."""
     text = fig.text(x, y, line, fontsize=size, color=color, ha="center", va="bottom",
                     linespacing=1.25)
     width = lambda: text.get_window_extent().width / fig.dpi
@@ -83,9 +83,9 @@ def _wrapped(fig, x, y, line, size, color, max_width):
 
 
 def finish(fig, title, out_path, fig_width, handles=None, names=None, line_width=None):
-    """Ueberschrift dicht ueber und Legende dicht unter die fertigen Panels setzen, speichern.
+    """Überschrift dicht über und Legende dicht unter die fertigen Panels setzen, speichern.
 
-    title: erste Zeile = Ueberschrift, weitere Zeilen = kleinere Erlaeuterung."""
+    title: erste Zeile = Überschrift, weitere Zeilen = kleinere Erläuterung."""
     fig.canvas.draw()
     box = fig.get_tightbbox()
     w, h = fig.get_size_inches()
@@ -114,7 +114,7 @@ def finish(fig, title, out_path, fig_width, handles=None, names=None, line_width
 
 def inch_grid(n_rows, n_cols, panel_w, panel_h, wspace, hspace, bar_width=0.26, bar_gap=0.2,
               bar_share=0.7):
-    """Panels mit festen Massen in Zoll plus Achse fuer die Farbskala rechts daneben."""
+    """Panels mit festen Maßen in Zoll plus Achse für die Farbskala rechts daneben."""
     grid_w = n_cols * panel_w + (n_cols - 1) * wspace
     grid_h = n_rows * panel_h + (n_rows - 1) * hspace
     w, h = grid_w + bar_gap + bar_width, grid_h

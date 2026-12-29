@@ -7,9 +7,7 @@ schreiben auch die Skripte. Enthalten sind nur die Abbildungen, die in der Arbei
 Rohdaten sind nicht enthalten, werden aber auf
 Nachfrage gerne zugeschickt (siehe README, Abschnitt 9).
 
-Alle Regret-Verläufe, Heatmaps, Median-Differenzen und Gewinnraten der Arbeit erzeugt
-`python -m postprocessing.result_plots <CSV>` in einem Durchgang. Die einzelnen Skripte in der
-Tabelle zeichnen zusätzlich ergänzende Varianten.
+Die Skripte in der Tabelle zeichnen neben den Abbildungen der Arbeit auch ergänzende Varianten.
 
 | Abbildung | Datei | Befehl |
 |---|---|---|

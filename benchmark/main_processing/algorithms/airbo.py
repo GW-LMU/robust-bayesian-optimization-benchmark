@@ -1,39 +1,33 @@
-"""AIRBO-Variante (Yang, Lyu, Lyu, Chen 2023, NeurIPS - "Efficient Robust Bayesian
-Optimization for Arbitrary Uncertain inputs") fuer die verteilte Pipeline.
+"""AIRBO nach Yang et al. (2023), "Efficient Robust Bayesian Optimization for
+Arbitrary Uncertain Inputs" (NeurIPS).
 
-Eigenstaendige, kompakte Neuimplementierung nach den Formeln im Paper (nicht
-der schwergewichtige GPyTorch-Produktionscode aus huawei-noah/HEBO/AIRBO, der
-eine eigene ExactGP-Unterklasse mit Latent-Mapping-MLP, Batch-Nystroem-Kernel
-ueber mehrere Module umfasst und nicht in das einheitliche run_*()-Schema
-dieses Projekts passt). Diese Version implementiert den fachlichen Kern:
+Eigene, kompakte Umsetzung nach den Formeln im Paper, nicht der Originalcode
+(huawei-noah/HEBO/AIRBO). Das neuronale Netz des Originals (Latent Mapping) fehlt.
 
-  - MMD-Kernel ueber Eingabeverteilungen statt exakten Punkten (Sec. 3.1,
-    Gl. 8/9): k_hat(P,Q) = s * exp(-alpha * MMD^2(P,Q)), Basiskernel RBF-ARD
-  - Nystroem-Approximation der Kernel-Mean-Embeddings (Sec. 3.2, Gl. 12),
-    reduziert die Kosten von O(m^2) auf O(m*h) mit h << m
-  - Hyperparameter (Laengenskalen des Basiskernels, alpha, Outputscale s,
-    Beobachtungsrauschen, konstanter Prior-Mittelwert) per (MAP-)Marginal-
-    Likelihood gelernt (Sec. 3.1; Mittelwert wie ConstantMean im Original-Code)
-  - GP-Posterior ueber diesen Kernel (Gl. 10/11) + LCB-Akquisition (Gl. 15 in
-    Minimierungs-Form; das Paper maximiert die UCB)
+Idee: Eine Eingabe x ist kein exakter Punkt, sondern eine Verteilung
+P_x = N(x, noise_std^2 * I). Sie wird durch eine Punktwolke um x dargestellt.
 
-Eingabeunsicherheit: um jeden beobachteten (bzw. vorgeschlagenen) Punkt x liegt
-P_x = N(x, noise_std^2 * I), approximiert durch n_cloud_samples Stichproben. Wie
-im Paper wird das Modell mit (x, y) trainiert, wobei y im Szenario
-stochastic_input an x + xi mit xi ~ P_x - x ausgewertet wurde (siehe
-scenarios/stochastic_input.py). noise_std wird vom Runner gesetzt (bekannte
-Eingabeverteilung wie im Paper, siehe experiment_runner.py).
+Bestandteile:
+  - Kernel (Gl. 8/9): vergleicht zwei Wolken über ihren MMD-Abstand,
+    k(P,Q) = s * exp(-alpha * MMD^2(P,Q)), mit RBF-ARD als Basiskernel
+  - Nyström-Näherung (Gl. 12): wenige gewichtete Punkte ersetzen die ganze Wolke
+    und sparen Rechenzeit
+  - Hyperparameter: Längenskalen, alpha, s, Rauschen und Prior-Mittelwert werden
+    aus den Daten geschätzt (MAP)
+  - Vorhersage (Gl. 10/11): übliche GP-Formeln mit diesem Kernel
+  - Akquisition (Gl. 15): LCB, da hier minimiert wird (das Paper maximiert die UCB)
 
-Damit der MMD-Kernel deterministisch und positiv semidefinit ist, werden alle
-Wolken innerhalb einer Iteration mit denselben Basisstichproben gebildet
-(cloud(x) = x + sigma * E, Common Random Numbers) und jede Wolke hat genau EIN
-festes Nystroem-Embedding (feste Landmarks). MMD ist dann ein Abstand im RKHS,
-exp(-alpha * MMD^2) ein gueltiger Kernel und k_hat(P,P) = s exakt.
+Eingabeunsicherheit: noise_std gilt wie im Paper als bekannt und wird in
+experiment_runner.py gesetzt. Im Szenario stochastic_input wird y an der gestörten
+Stelle x + xi gemessen, das Modell kennt aber nur x.
 
-Anpassung an die Pipeline: Eingaben auf [0,1]^d normiert (wie Normalize bei
-GP_BO), y standardisiert. Der Prior-Mittelwert wird gelernt (c_hat); im Szenario
-prior_error wird er auf c_hat + prior_offset eingefroren und die uebrigen
-Hyperparameter werden erneut gefittet (wie GP_BO, siehe scenarios/prior_error.py).
+Gemeinsame Stichproben: Alle Wolken einer Iteration entstehen aus denselben
+Zufallszahlen E (Wolke = x + sigma * E). Dadurch hängen die Abstände nicht vom
+Zufall der einzelnen Wolke ab, und der Kernel bleibt gültig (positiv semidefinit).
+
+Anpassung an den Benchmark: Eingaben auf [0,1]^d normiert, y standardisiert. Im
+Szenario prior_error wird der geschätzte Prior-Mittelwert um prior_offset verschoben
+und festgehalten, danach werden die übrigen Hyperparameter neu geschätzt.
 """
 
 import math
@@ -46,7 +40,7 @@ from botorch.utils.transforms import t_batch_mode_transform
 
 from preprocessing import config
 
-_JITTER = 1e-6                      # Regularisierung der Landmark-Gram-Matrix (Nystroem)
+_JITTER = 1e-6                      # Regularisierung der Landmark-Gram-Matrix (Nyström)
 _LENGTHSCALE_MIN = 2.5e-2           # wie GP_BO (normierter Eingaberaum)
 _NOISE_MIN = 1e-4                   # wie GP_BO (standardisierte y)
 
@@ -62,9 +56,9 @@ def _rbf(A, B, lengthscale):
 def _embeddings(clouds, n_landmarks, lengthscale, use_nystrom):
     """Kernel-Mean-Embeddings der Wolken (b x m x d) als Gewichte a (b x h) auf
     Landmarks Z (b x h x d): mu_P ~ sum_k a_k phi(z_k).
-    Nystroem (Gl. 12): a = K_ZZ^+ K_ZX 1 / m mit Z = erste h Stichproben jeder Wolke
+    Nyström (Gl. 12): a = K_ZZ^+ K_ZX 1 / m mit Z = erste h Stichproben jeder Wolke
     (die Stichproben sind iid, das entspricht einer festen Zufallsauswahl).
-    Ohne Nystroem: Z = alle Stichproben, a = 1/m (empirisches Embedding)."""
+    Ohne Nyström: Z = alle Stichproben, a = 1/m (empirisches Embedding)."""
     m = clouds.shape[1]
     if not use_nystrom or n_landmarks >= m:
         return clouds, torch.full(clouds.shape[:2], 1.0 / m, dtype=clouds.dtype)
@@ -75,7 +69,7 @@ def _embeddings(clouds, n_landmarks, lengthscale, use_nystrom):
 
 
 def _embedding_inner(Z1, a1, Z2, a2, lengthscale):
-    """<mu_i, mu_j>_RKHS fuer alle Paare (i aus 1, j aus 2) -> (b1 x b2)."""
+    """<mu_i, mu_j>_RKHS für alle Paare (i aus 1, j aus 2) -> (b1 x b2)."""
     b1, h1, d = Z1.shape
     b2, h2, _ = Z2.shape
     G = _rbf(Z1.reshape(b1 * h1, d), Z2.reshape(b2 * h2, d), lengthscale).reshape(b1, h1, b2, h2)
@@ -83,7 +77,7 @@ def _embedding_inner(Z1, a1, Z2, a2, lengthscale):
 
 
 def _self_inner(Z, a, lengthscale):
-    """||mu_i||^2 fuer jede Wolke einzeln -> (b,)."""
+    """||mu_i||^2 für jede Wolke einzeln -> (b,)."""
     return torch.einsum("bh,bhk,bk->b", a, _rbf(Z, Z, lengthscale), a)
 
 
@@ -115,12 +109,12 @@ def run_airbo(train_X, train_Y, dim, acquisition_func,
               prior_offset=None, rng=None, *, noise_std, n_cloud_samples, sub_samp_size,
               beta, num_restarts, raw_samples, use_nystrom, fit_max_iter):
     """
-    Fuehrt eine Iteration von AIRBO aus (Yang et al. 2023, Algorithmus gemaess
+    Führt eine Iteration von AIRBO aus (Yang et al. 2023, Algorithmus gemäß
     Sec. 3 + Gl. 15):
 
-        1) fuer jeden bisherigen Beobachtungspunkt eine Stichprobenwolke aus der
+        1) für jeden bisherigen Beobachtungspunkt eine Stichprobenwolke aus der
            Eingabeunsicherheit P_x bilden (gemeinsame Basisstichproben)
-        2) Kernel-Mean-Embeddings (Nystroem, Gl. 12) und MMD-Kernel (Gl. 8/9)
+        2) Kernel-Mean-Embeddings (Nyström, Gl. 12) und MMD-Kernel (Gl. 8/9)
         3) Hyperparameter per Marginal Likelihood lernen, GP-Posterior (Gl. 10/11)
         4) LCB der Kandidatenwolke (Gl. 15, Minimierungs-Form) per L-BFGS-B minimieren,
            wie im Paper (Anhang, S. 17): raw_samples Zufallspunkte + Trainingspunkte
@@ -130,12 +124,12 @@ def run_airbo(train_X, train_Y, dim, acquisition_func,
     train_Y : torch.double, shape [n, 1] (Minimierungs-Konvention, y = f)
     dim     : int, Dimension des Suchraums
     prior_offset : float (Szenario prior_error) oder None
-    rng     : np.random.Generator fuer Basisstichproben und Startpunkte der Suche (vom Runner pro Wiederholung)
+    rng     : np.random.Generator für Basisstichproben und Startpunkte der Suche (vom Runner pro Wiederholung)
     noise_std : Standardabweichung der Eingabeunsicherheit auf der Originalskala
                 (vom Runner gesetzt, siehe experiment_runner.py)
     noise_std, ..., fit_max_iter : aus config.ALGORITHM_CONFIGS["AIRBO"]
 
-    Rueckgabe: (next_x, acq_value, model_info); acq_value ist der LCB-Wert auf der
+    Rückgabe: (next_x, acq_value, model_info); acq_value ist der LCB-Wert auf der
     standardisierten Modellskala
     """
     if acquisition_func != "LCB":
@@ -165,7 +159,7 @@ def run_airbo(train_X, train_Y, dim, acquisition_func,
 
     # Konstanter Prior-Mittelwert: wie im Original (HEBO/AIRBO, RobustGP:
     # gpytorch ConstantMean) per Marginal Likelihood mitgelernt -> c_hat. Bei
-    # Prior-Fehler danach auf c_hat + delta eingefroren und die uebrigen
+    # Prior-Fehler danach auf c_hat + delta eingefroren und die übrigen
     # Hyperparameter erneut gefittet (wie GP_BO, siehe scenarios/prior_error.py).
     delta = None if prior_offset is None else float(prior_offset)
     mean_c = torch.zeros((), dtype=dtype, requires_grad=True)
@@ -180,8 +174,8 @@ def run_airbo(train_X, train_Y, dim, acquisition_func,
     train_clouds = clouds_of(U_train)
     h = min(sub_samp_size, n_cloud_samples)
 
-    # Hyperparameter: param = untere Schranke + exp(raw). Priors wie GP_BO fuer
-    # Laengenskalen (dimensionsskaliert) und Rauschen, schwach informativ fuer alpha, s
+    # Hyperparameter: param = untere Schranke + exp(raw). Priors wie GP_BO für
+    # Längenskalen (dimensionsskaliert) und Rauschen, schwach informativ für alpha, s
     ls_loc, ls_scale = math.sqrt(2) + 0.5 * math.log(dim), math.sqrt(3)
     init = {
         "lengthscale": torch.full((dim,), math.exp(ls_loc - ls_scale**2), dtype=dtype),
@@ -206,7 +200,7 @@ def run_airbo(train_X, train_Y, dim, acquisition_func,
         return p["outputscale"] * torch.exp(-p["alpha"] * mmd2), Z, a, diag
 
     def neg_log_posterior():
-        """Zielfunktion der MAP-Schaetzung: negative Marginal Likelihood mit Priors."""
+        """Zielfunktion der MAP-Schätzung: negative Marginal Likelihood mit Priors."""
         p = params()
         K, _, _, _ = train_kernel(p)
         K = K + (p["noise"] + 1e-8) * torch.eye(n, dtype=dtype)
@@ -223,7 +217,7 @@ def run_airbo(train_X, train_Y, dim, acquisition_func,
     # 3) Hyperparameter per MAP-Marginal-Likelihood (L-BFGS); bei numerischem
     # Fehlschlag werden die Startwerte dieses Fits verwendet
     def fit(tensors):
-        """Optimiert die uebergebenen Tensoren per L-BFGS; True bei Erfolg."""
+        """Optimiert die übergebenen Tensoren per L-BFGS; True bei Erfolg."""
         optimizer = torch.optim.LBFGS(tensors, max_iter=fit_max_iter,
                                       line_search_fn="strong_wolfe")
 
@@ -266,7 +260,7 @@ def run_airbo(train_X, train_Y, dim, acquisition_func,
 
     def posterior_torch(U):
         """GP-Posterior (Gl. 10/11) an den Wolken um U (b x d, normiert), Modellskala.
-        Differenzierbar in U (fuer die Gradientensuche)."""
+        Differenzierbar in U (für die Gradientensuche)."""
         Z, a = _embeddings(clouds_of(U), h, p["lengthscale"], use_nystrom)
         cross = _embedding_inner(Z, a, Z_train, a_train, p["lengthscale"])
         self_c = _self_inner(Z, a, p["lengthscale"])
@@ -276,7 +270,7 @@ def run_airbo(train_X, train_Y, dim, acquisition_func,
         return k_vec @ weights, (p["outputscale"] - (v**2).sum(0)).clamp_min(0.0)
 
     def cloud_posterior(U, chunk=256):
-        """posterior_torch ohne Gradienten, in Bloecken, als numpy-Arrays."""
+        """posterior_torch ohne Gradienten, in Blöcken, als numpy-Arrays."""
         with torch.no_grad():
             parts = [posterior_torch(block) for block in U.split(chunk)]
         return (torch.cat([m for m, _ in parts]).numpy(),
@@ -299,7 +293,7 @@ def run_airbo(train_X, train_Y, dim, acquisition_func,
     next_x = lower_bound + width * best_u.squeeze(0).detach()
     acq_value = -best_value.detach()
 
-    # Posterior fuer die Rekonstruktion im Runner (Skala y = f); deterministisch,
+    # Posterior für die Rekonstruktion im Runner (Skala y = f); deterministisch,
     # da Basisstichproben und Hyperparameter fest sind
     def _posterior(X_np):
         """Posterior-Mittelwert und -Standardabweichung auf der Originalskala y = f."""
@@ -309,7 +303,7 @@ def run_airbo(train_X, train_Y, dim, acquisition_func,
 
     hyperparameters = {
         "kernel": "MMD_RBF_ARD",
-        # Laengenskalen beziehen sich auf den normierten Eingaberaum [0, 1]^d,
+        # Längenskalen beziehen sich auf den normierten Eingaberaum [0, 1]^d,
         # Outputscale und Rauschen auf standardisierte y-Werte
         "lengthscale": p["lengthscale"].reshape(-1).tolist(),
         "mmd_alpha": float(p["alpha"]),

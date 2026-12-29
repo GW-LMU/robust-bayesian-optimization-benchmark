@@ -37,13 +37,13 @@ def latest_results_csv():
 
 
 # Einstellungen je Verfahren. "surrogate_model" und "acquisition" waehlen das Verfahren,
-# alle uebrigen Eintraege werden vom Runner als Keyword-Argumente an die run_*()-Funktion
+# alle übrigen Eintraege werden vom Runner als Keyword-Argumente an die run_*()-Funktion
 # des Verfahrens uebergeben (siehe experiment_runner.select_and_run_variant).
 # Kernel der BoTorch-Verfahren (GP_BO, RP_BO, STABLEOPT): "RBF_ARD", "Matern52_ARD"
 # oder "Matern32_ARD", jeweils mit dimensionsskaliertem LogNormal-Prior (Hvarfner et al. 2024).
 # Surrogat-Kernel einheitlich Matern-3/2, damit Unterschiede nicht von der Kernel-Familie kommen.
 # Abweichungen (methodisch bedingt, siehe docs/VERFAHREN.md):
-#   PROBO: Matern-3/2 mit ARD wie die anderen, aber mit Outputscale und ohne Rauschen.
+#   PROBO: Matern-3/2 mit ARD wie die anderen, aber mit Outputscale.
 #          PROBO fuer dim > 1 (Paper: nur dim = 1) baut auf Rodemanns unveroeffentlichtem
 #          Notebook homo_bo_compare_af.ipynb auf; ARD und Matern-3/2 in R^d sind ergaenzt.
 #   AIRBO: Surrogat ist der MMD-Kernel ueber Punktwolken mit RBF-Basiskernel (Yang et al. 2023),
@@ -63,21 +63,18 @@ ALGORITHM_CONFIGS = {
         "surrogate_model": "PROBO",
         "acquisition": "GLCB",
         "kernel": "Matern32",           # "Matern32" oder "RBF" (uncertainty_aware_bo); ARD, eine Laengenskala je Dimension
-        # Imprecision-Parameter. c = 1 statt 50 (Default in uncertainty_aware_bo): Auf standardisierten
-        # y ist die Credal-Set-Breite 2c/S_k * |w(x)| dann in derselben Groessenordnung
-        # wie Mittelwert- und Standardabweichungsterm. Bei c = 50 dominiert sie um Faktor 50-100,
-        # GLCB wird fast reine Exploration und ueberdeckt einen Prior-Fehler delta.
+        # Imprecision-Parameter. c = 1 statt 50 (Default in uncertainty_aware_bo)
         "c": 1.0,
         # True: Prior-Mittelwert c_hat, length_scale und outputscale werden in jeder
         # Iteration per Marginal Likelihood gefittet, wie bei GP_BO/StableOpt/RP_BO
         # und wie km in Rodemanns R-Code (im Szenario prior_error danach erneut unter
         # dem eingefrorenen Mittelwert c_hat + delta, siehe scenarios/prior_error.py).
-        # False: die festen Werte unten werden verwendet, c_hat analytisch (GLS).
+        # False: die festen Werte unten werden verwendet
         "fit_hyperparameters": True,
-        "length_scale": 1.0,            # nur bei fit_hyperparameters = False (gilt fuer alle Dimensionen)
-        "outputscale": 1.0,             # nur bei fit_hyperparameters = False
+        "length_scale": 1.0,            
+        "outputscale": 1.0,             
         "prior_mean_max": 5.0,          # Prior-Mittelwert-Menge M in [-5, 5]
-        "n_prior_means": 250,           # Anzahl M-Kandidaten je Vorzeichen
+        "n_prior_means": 250,           
         "tau": 1.0,                     # Gewicht der Standardabweichung (wie sqrt(beta) bei den anderen)
         "rho": 1.0,                     # Gewicht der Credal-Set-Breite (nur GLCB)
         "focus_points": 1000,           # Focus Search (Rodemann & Augustin 2024)
@@ -87,7 +84,7 @@ ALGORITHM_CONFIGS = {
 
     "RP_BO": {
         "surrogate_model": "RP_BO",
-        "acquisition": "LCB",            # wie GP_BO, nur Ausreisser-Likelihood anders
+        "acquisition": "LCB",            # wie GP_BO
         "kernel": "Matern32_ARD",
         "beta": 1.0,                    # nur fuer LCB
         "num_restarts": 10,
@@ -99,8 +96,8 @@ ALGORITHM_CONFIGS = {
         "acquisition": "LCB",           # robuste Min-Max-LCB (Bogunovic et al. 2018, Minimierungs-Form)
         "kernel": "Matern32_ARD",
         "beta": 1.0,
-        "epsilon": None,                # Stabilitaetsradius; None = METRIC_EPSILON (wie M3)
-        "norm": "linf",                 # "linf" = eps-Wuerfel (wie M3), "l2" = eps-Kugel (Paper-Beispiel)
+        "epsilon": None,                # Stabilitaetsradius; None = METRIC_EPSILON 
+        "norm": "linf",                 # "linf" = eps-Wuerfel , "l2" = eps-Kugel (Paper-Beispiel)
         "n_delta_candidates": 64,       # Zufallspunkte der Stoerungsmenge (+ delta=0 und 2*dim Achsenpunkte)
         "num_restarts": 10,             # optimize_acqf, wie GP_BO
         "raw_samples": 512,
@@ -108,7 +105,7 @@ ALGORITHM_CONFIGS = {
 
     "AIRBO": {
         "surrogate_model": "AIRBO",
-        "acquisition": "LCB",           # LCB auf dem MMD-GP (Yang et al. 2023, Minimierungs-Form); Kernel fest MMD mit RBF-Basis
+        "acquisition": "LCB",           # LCB auf dem MMD-GP (Yang et al. 2023, Minimierungs-Form)
         "beta": 1.0,
         "noise_std": None,              # Eingabeunsicherheit P_x; None = stochastic_input-Intensitaet bzw. METRIC_SIGMA
         "n_cloud_samples": 50,
@@ -154,9 +151,7 @@ SCENARIOS = ["nominal", "prior_error", "stochastic_input"]
 BOUNDS = [-5.0, 5.0]                # Suchraum je Dimension, vorgegeben durch die BBOB-Suite
 
 # Parameter der Robustheitsmetriken (postprocessing/metrics.py).
-# Bewusst FEST und fuer alle Szenarien gleich, damit die Metriken vergleichbar sind.
-# M1-M6 werden mitgerechnet, in der Arbeit aber nicht ausgewertet. METRIC_EPSILON ist zugleich
-# der Stabilitaetsradius von STABLEOPT, METRIC_SIGMA die Annahme von AIRBO ohne Eingaberauschen.
+# M1-M6 werden mitgerechnet, in der Arbeit aber nicht ausgewertet. Fokus lag auf Simple Regret
 METRIC_SIGMA = 0.25                 # Std. des Eingaberauschens (M2, M4, M5, M6)
 METRIC_EPSILON = 0.25               # Radius des Worst-Case-Wuerfels (M3)
 METRIC_SHIFT = 0.3                  # Verschiebung des Rausch-Mittelwerts (M4)

@@ -1,22 +1,22 @@
 # postprocessing/wilcoxon_robustness.py
 #
 # Robustheitstest an festen Checkpoints (gleiche Logik wie wilcoxon_iterations.py):
-# Jedes Verfahren wird gegen sich selbst im nominalen Fall getestet, getrennt fuer
-# jede gestoerte Szenario-Stufe (Prior-Fehler, stochastischer Input).
+# Jedes Verfahren wird gegen sich selbst im nominalen Fall getestet, getrennt für
+# jede gestörte Szenario-Stufe (Prior-Fehler, stochastischer Input).
 #
-# Pro Setting (Szenario x Intensitaet x Funktion x Dimension), Verfahren und
+# Pro Setting (Szenario x Intensität x Funktion x Dimension), Verfahren und
 # Checkpoint t:
-#     d_r(t) = log10(m_gestoert,r(t)) - log10(m_nominal,r(t))   (gepaart ueber r)
+#     d_r(t) = log10(m_gestört,r(t)) - log10(m_nominal,r(t))   (gepaart über r)
 # Paarung: Wiederholung r nutzt in allen Szenarien dieselben Seeds
 # (siehe preprocessing/seed_manager.py).
 #
 # Lesart:
-#   d < 0 / r_rb < 0 (blau) -> Regret unter Stoerung kleiner als nominal
-#   d > 0 / r_rb > 0 (rot)  -> Regret steigt durch die Stoerung (Robustheitsverlust)
-#   Faktor = 10^median(d), z. B. 5 = im Median fuenffacher Regret gegenueber nominal
+#   d < 0 / r_rb < 0 (blau) -> Regret unter Störung kleiner als nominal
+#   d > 0 / r_rb > 0 (rot)  -> Regret steigt durch die Störung (Robustheitsverlust)
+#   Faktor = 10^median(d), z. B. 5 = im Median fünffacher Regret gegenüber nominal
 # Test, Pratt-Behandlung der Nulldifferenzen und r_rb wie in statistics.py.
 #
-# Mehrfachtests: Holm-Korrektur ueber alle Tests eines Settings, also ueber
+# Mehrfachtests: Holm-Korrektur über alle Tests eines Settings, also über
 # Checkpoints x Verfahren (hier 5 x 5 = 25 Tests).
 
 import sys
@@ -33,7 +33,7 @@ from postprocessing.wilcoxon_iterations import (CHECKPOINTS, SCENARIO_LABELS,
 
 
 def robustness_per_iteration(df, metric="simple_regret", checkpoints=CHECKPOINTS):
-    """Jedes Verfahren: gestoertes Szenario gegen nominal, je Setting und Checkpoint."""
+    """Jedes Verfahren: gestörtes Szenario gegen nominal, je Setting und Checkpoint."""
     keys = ["algorithm", "function", "dimension", "repetition", "iteration"]
     nominal = df.loc[df["scenario"] == "nominal", keys + [metric]]
     disturbed = df[df["scenario"] != "nominal"]
@@ -65,7 +65,7 @@ def robustness_per_iteration(df, metric="simple_regret", checkpoints=CHECKPOINTS
 
 
 def plot_robustness_heatmap(table, out_path, scenario=None):
-    """Zeilen-Panels = gestoerte Szenario-Stufe, Spalten-Panels = Verfahren.
+    """Zeilen-Panels = gestörte Szenario-Stufe, Spalten-Panels = Verfahren.
     scenario gesetzt -> nur dieses Szenario (z. B. "prior_error")."""
     title = "Robustheitstest (Wilcoxon) an Checkpoints – jedes Verfahren gestört gegen nominal"
     if scenario is not None:
@@ -80,7 +80,7 @@ def plot_robustness_heatmap(table, out_path, scenario=None):
 
 
 def plot_all_robustness_heatmaps(table, out_dir, stem):
-    """Gesamtbild plus ein Bild je gestoertem Szenario."""
+    """Gesamtbild plus ein Bild je gestörtem Szenario."""
     paths = [plot_robustness_heatmap(table, out_dir / f"wilcoxon_robustheit_heatmap_{stem}.png")]
     for scenario in table["scenario"].unique():
         paths.append(plot_robustness_heatmap(

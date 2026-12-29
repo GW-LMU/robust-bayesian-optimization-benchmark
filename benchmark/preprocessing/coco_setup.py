@@ -15,7 +15,7 @@ cocoex.log_level("warning")      # keine "COCO INFO"-Zeilen pro f_opt-Abfrage
 @lru_cache(maxsize=1)
 def get_suite():
     """BBOB-Suite, einmal je Prozess geladen."""
-    # Eine BBOB-Suite fuer den ganzen Prozess (ohne Observer -> keine COCO-Logs)
+    # Eine BBOB-Suite für den ganzen Prozess (ohne Observer -> keine COCO-Logs)
     return cocoex.Suite("bbob", "", "")
 
 
@@ -29,8 +29,8 @@ def get_problem(funktion, dimension, instance=1, suite=None):
 # Exakter Optimalwert f_opt einer BBOB-Funktion (Minimum, nicht negiert).
 # cocoex stellt f_opt nicht direkt bereit. Deshalb wird die Funktion einmal mit einem
 # COCO-Observer ausgewertet und f_opt aus der Kopfzeile der .dat-Datei gelesen; der
-# temporaere Ordner exdata/fopt_probe_* wird danach geloescht.
-# (Idee und grosse Teile dieser Funktion stammen von Claude.)
+# temporäre Ordner exdata/fopt_probe_* wird danach gelöscht.
+# (Idee und große Teile dieser Funktion stammen von Claude)
 @lru_cache(maxsize=None)
 def get_bbob_fopt_exact(funktion, dimension, instance=1):
     """Exakter Optimalwert f_opt."""

@@ -1,5 +1,5 @@
 # preprocessing/coco_plots.py
-# Plottet alle 24 Funktionen der BBOB-Suite in 2D als 3D-Oberflaeche (Stil wie Ackley-Plot)
+# Plottet alle 24 Funktionen der BBOB-Suite in 2D als 3D-Oberfläche (Stil wie Ackley-Plot)
 
 
 import argparse
@@ -14,11 +14,7 @@ from preprocessing import config
 from preprocessing.coco_setup import evaluate_bbob_function, get_problem
 
 
-
-
 OUT_DIR = config.FIGURES_DIR / "coco_plots"
-
-
 
 
 BBOB_NAMES = {
@@ -33,9 +29,9 @@ BBOB_NAMES = {
 }
 
 
-# Wertet die Funktion auf einem regelmaessigen Gitter ueber den Suchraum aus
+# Wertet die Funktion auf einem regelmäßigen Gitter über den Suchraum aus
 def evaluate_grid(funktion, instance=1, n_grid=200):
-    """Funktionswerte auf einem Gitter ueber dem 2D-Suchraum."""
+    """Funktionswerte auf einem Gitter über dem 2D-Suchraum."""
     problem = get_problem(funktion, 2, instance)
     lb, ub = problem.lower_bounds, problem.upper_bounds
     x = np.linspace(lb[0], ub[0], n_grid)
@@ -49,9 +45,8 @@ def evaluate_grid(funktion, instance=1, n_grid=200):
 
 
 
-
 def plot_surface(ax, X, Y, Z, title, fig=None):
-    """Zeichnet eine Funktion als 3D-Oberflaeche."""
+    """Zeichnet eine Funktion als 3D-Oberfläche."""
     surf = ax.plot_surface(X, Y, Z, cmap="viridis", linewidth=0, antialiased=True,
                            rstride=1, cstride=1)
     ax.set_xlabel("x")
@@ -66,7 +61,7 @@ def plot_surface(ax, X, Y, Z, title, fig=None):
 
 
 def main(instance=1, n_grid=200):
-    """Plottet f1-f24 einzeln und in zwei Uebersichten."""
+    """Plottet f1-f24 einzeln und in zwei Übersichten."""
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     overviews = [plt.subplots(3, 4, figsize=(20, 15), subplot_kw={"projection": "3d"})
                  for _ in range(2)]
@@ -82,7 +77,7 @@ def main(instance=1, n_grid=200):
         fig.savefig(OUT_DIR / f"bbob_f{funktion:02d}_2d_i{instance}.png", dpi=150, bbox_inches="tight")
         plt.close(fig)
 
-        # Uebersicht (gröberes Gitter reicht)
+        # Übersicht 
         step = max(1, n_grid // 80)
         _, axes = overviews[(funktion - 1) // 12]
         plot_surface(axes.flat[(funktion - 1) % 12], X[::step, ::step], Y[::step, ::step],

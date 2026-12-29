@@ -101,7 +101,6 @@ Alle Szenarien verwenden dasselbe Startdesign.
 | `wilcoxon_robustness.py` | jedes Verfahren gestört gegen nominal | `figures/<Lauf>/checkpoints` |
 | `paired_difference.py` | Median-Differenz und Gewinnrate je Iteration (Bootstrap) | `figures/<Lauf>/differenz` |
 | `mean_rank.py` | mittlerer Rang der Verfahren bei t = 90, dazu Übersicht der signifikanten Tests | `figures/<Lauf>/rang` |
-| `result_plots.py` | zeichnet die Ergebnisabbildungen der Arbeit in einem Durchgang | `figures/<Lauf>/` |
 | `plot_style.py` | gemeinsame Schriftgrößen, Überschriften und Legenden der Abbildungen | – |
 | `statistics.py` | gemeinsame Testfunktionen (Wilcoxon, Holm) und Endpunkt-Vergleich | `figures/<Lauf>/statistik` |
 

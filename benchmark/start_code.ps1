@@ -1,4 +1,4 @@
-# Startskript fuer den Benchmark (PowerShell, aus dem Ordner benchmark/ aufrufen).
+# Startskript für den Benchmark (PowerShell, aus dem Ordner benchmark/ aufrufen).
 #
 #   .\start_code.ps1 plan                         # Experimentplan erstellen + anzeigen (rechnet nichts)
 #   .\start_code.ps1 start                        # main.py im Hintergrund starten (Log in results/raw/)

@@ -59,6 +59,7 @@ Funktion, auch wenn das Verfahren selbst nur gestörte Werte sieht.
 
 ```
 ├── README.md
+├── main.py                       Start aus dem Hauptordner, ruft benchmark/main.py auf
 ├── requirements.txt              verweist auf benchmark/requirements.txt
 ├── .gitignore
 ├── benchmark/                    der gesamte Code
@@ -106,13 +107,14 @@ Getestet wurde der Code unter Windows 11 und auf AWS unter Linux, nicht unter ma
 
 ## 4. Schnellstart
 
-Alle Skripte werden aus dem Ordner `benchmark/` gestartet. Der folgende Befehl rechnet nur
-die ersten drei Läufe des Plans:
+Der folgende Befehl rechnet nur die ersten drei Läufe des Plans (rund eine Minute):
 
 ```bash
-cd benchmark
 python main.py --max-experiments 3
 ```
+
+`python main.py` funktioniert im Hauptordner und in `benchmark/`. Ohne `--max-experiments`
+startet der vollständige Plan. Alle anderen Skripte werden aus `benchmark/` gestartet.
 
 Das Ergebnis liegt danach in `benchmark/results/raw/` als `results_<Datum>.csv` und `.xlsx`.
 
@@ -154,20 +156,15 @@ der Arbeit sind hier nicht enthalten (siehe [Abschnitt 9](#9-daten)). Liegt das 
 `results/raw/`, wird es direkt gelesen, Entpacken ist nicht nötig. Das Einlesen und Zeichnen
 dauert mehrere Minuten, da die Daten entpackt 2,6 GB groß sind.
 
-Alle Ergebnisabbildungen der Arbeit entstehen mit zwei Befehlen:
-
-```bash
-python -m postprocessing.result_plots results/raw/lauf_2026-12-18.zip
-python -m postprocessing.mean_rank    results/raw/lauf_2026-12-18.zip
-```
-
-Die Tabellen und weitere, ergänzende Abbildungen erzeugen die einzelnen Skripte:
+Die Tabellen und Abbildungen der Arbeit sowie einige ergänzende Abbildungen erzeugen
+diese Skripte:
 
 ```bash
 python -m postprocessing.convergence_plots   results/raw/lauf_2026-12-18.zip
 python -m postprocessing.wilcoxon_iterations results/raw/lauf_2026-12-18.zip
 python -m postprocessing.wilcoxon_robustness results/raw/lauf_2026-12-18.zip
 python -m postprocessing.paired_difference   results/raw/lauf_2026-12-18.zip
+python -m postprocessing.mean_rank           results/raw/lauf_2026-12-18.zip
 ```
 
 `mean_rank` zeichnet die Ergebnisübersicht mit dem mittleren Rang der Verfahren. Das Skript

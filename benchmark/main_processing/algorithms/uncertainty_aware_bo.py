@@ -1,43 +1,43 @@
 """Modellkern von PROBO: Imprecise Gaussian Process nach Rodemann & Augustin (2024).
 
-Herkunft: angepasste und gekuerzte Fassung des Codes uncertainty_aware_bo.py von
-J. Rodemann. Enthalten sind nur die Teile fuer eine BO-Iteration (Kernel und
+Herkunft: angepasste und gekürzte Fassung des Codes uncertainty_aware_bo.py von
+J. Rodemann. Enthalten sind nur die Teile für eine BO-Iteration (Kernel und
 BayesOptimizer mit UCB- und PROBO-Akquisition); Plots und weitere
 Akquisitionsvarianten des Originals wurden entfernt.
 
-Mehrdimensionale Erweiterung (dim>1): Die urspruenglichen Kernel matern/rbf arbeiten
-auf skalaren x-Werten und funktionieren nur fuer dim=1. Fuer dim>1 gibt es die
-Gegenstuecke matern_nd/rbf_nd, die auf Punkten in R^d mit einer Laengenskala je
-Dimension (ARD) arbeiten. BayesOptimizer waehlt anhand von dim die passende Variante.
+Mehrdimensionale Erweiterung (dim>1): Die ursprünglichen Kernel matern/rbf arbeiten
+auf skalaren x-Werten und funktionieren nur für dim=1. Für dim>1 gibt es die
+Gegenstücke matern_nd/rbf_nd, die auf Punkten in R^d mit einer Längenskala je
+Dimension (ARD) arbeiten. BayesOptimizer wählt anhand von dim die passende Variante.
 
-Herkunft der Erweiterung: Rodemann & Augustin (2024, S. 10) beschraenken PROBO auf
-dim=1. Grundlage fuer dim>1 ist das unveroeffentlichte Notebook homo_bo_compare_af.ipynb
-von J. Rodemann (persoenlich uebermittelt, liegt nicht bei). Daraus stammen der Abstand
-in R^d (dort RBF-Kernel mit einer gemeinsamen Laengenskala) sowie GLCB und Credal-Breite
-fuer Punkte in R^d. Eigene Anpassungen: ARD und der Matern-3/2-Kernel fuer dim>1.
-Die Erweiterung ist heuristisch. Die Formeln (Gl. 14-22) haengen nur von der
-Kernelmatrix ab und lassen sich fuer jeden positiv definiten Kernel auswerten;
-fuer dim=1 ist ARD identisch zum isotropen Original.
+Herkunft der Erweiterung: Rodemann & Augustin (2024, S. 10) beschränken PROBO auf
+dim=1. Grundlage für dim>1 ist das unveröffentlichte Notebook homo_bo_compare_af.ipynb
+von J. Rodemann (persönlich übermittelt, liegt nicht bei). Daraus stammen der Abstand
+in R^d (dort RBF-Kernel mit einer gemeinsamen Längenskala) sowie GLCB und Credal-Breite
+für Punkte in R^d. Eigene Anpassungen: ARD und der Matern-3/2-Kernel für dim>1.
+Die Erweiterung ist heuristisch. Die Formeln (Gl. 14-22) hängen nur von der
+Kernelmatrix ab und lassen sich für jeden positiv definiten Kernel auswerten;
+für dim=1 ist ARD identisch zum isotropen Original.
 """
 
 import numpy as np
 
 
 def matern(x, y, length_scale=1.0, outputscale=1.0):
-    """Matern-3/2-Kernel fuer dim=1 (x, y: 1D-Arrays skalarer Punkte)."""
+    """Matern-3/2-Kernel für dim=1 (x, y: 1D-Arrays skalarer Punkte)."""
     dists = np.abs(np.subtract.outer(x, y))
     sqrt3_dists = np.sqrt(3) * dists / length_scale
     return outputscale * (1.0 + sqrt3_dists) * np.exp(-sqrt3_dists)
 
 
 def rbf(x, y, length_scale=1.0, outputscale=1.0):
-    """RBF-Kernel fuer dim=1 (x, y: 1D-Arrays skalarer Punkte)."""
+    """RBF-Kernel für dim=1 (x, y: 1D-Arrays skalarer Punkte)."""
     sqdist = np.subtract.outer(x, y) ** 2
     return outputscale * np.exp(-0.5 * sqdist / length_scale ** 2)
 
 
 def _scaled_sqdist(X, Y, length_scale):
-    """Quadrierter Abstand mit einer Laengenskala je Dimension (ARD):
+    """Quadrierter Abstand mit einer Längenskala je Dimension (ARD):
     sum_i ((x_i - y_i) / l_i)^2. length_scale: Zahl (isotrop) oder Vektor shape (d,).
     ARD = isotroper Kernel auf den umskalierten Eingaben x_i / l_i (Rasmussen &
     Williams 2006, Kap. 5.1) - die PROBO-Formeln brauchen nur die Kernelmatrix."""
@@ -47,12 +47,12 @@ def _scaled_sqdist(X, Y, length_scale):
 
 
 def matern_nd(X, Y, length_scale=1.0, outputscale=1.0):
-    """Matern-3/2-Kernel fuer dim>1 (X, Y: Arrays von Punkten in R^d), mit ARD.
+    """Matern-3/2-Kernel für dim>1 (X, Y: Arrays von Punkten in R^d), mit ARD.
 
-    X: shape (n, d) oder (d,) fuer einen einzelnen Punkt
+    X: shape (n, d) oder (d,) für einen einzelnen Punkt
     Y: shape (m, d) oder (d,)
-    length_scale: Zahl (isotrop) oder Vektor shape (d,) (eine Laengenskala je Dimension)
-    Rueckgabe: Kernelmatrix shape (n, m), analog zu matern() fuer dim=1.
+    length_scale: Zahl (isotrop) oder Vektor shape (d,) (eine Längenskala je Dimension)
+    Rückgabe: Kernelmatrix shape (n, m), analog zu matern() für dim=1.
     Gleiche Form wie gpytorch.kernels.MaternKernel(nu=1.5, ard_num_dims=d) bei GP_BO.
     """
     sqrt3_dists = np.sqrt(3) * np.sqrt(_scaled_sqdist(X, Y, length_scale))
@@ -60,24 +60,24 @@ def matern_nd(X, Y, length_scale=1.0, outputscale=1.0):
 
 
 def rbf_nd(X, Y, length_scale=1.0, outputscale=1.0):
-    """RBF-Kernel fuer dim>1 (X, Y: Arrays von Punkten in R^d), mit ARD, analog zu rbf()."""
+    """RBF-Kernel für dim>1 (X, Y: Arrays von Punkten in R^d), mit ARD, analog zu rbf()."""
     return outputscale * np.exp(-0.5 * _scaled_sqdist(X, Y, length_scale))
 
 
-# Ordnet jedem 1D-Kernel sein mehrdimensionales Gegenstueck zu, damit
-# BayesOptimizer anhand von `dim` automatisch die passende Variante waehlt.
+# Ordnet jedem 1D-Kernel sein mehrdimensionales Gegenstück zu, damit
+# BayesOptimizer anhand von `dim` automatisch die passende Variante wählt.
 _ND_KERNELS = {matern: matern_nd, rbf: rbf_nd}
 
 
 class BayesOptimizer:
-    """Imprecise-GP-Modell (Rodemann): robuste Akquisition ueber eine Menge
+    """Imprecise-GP-Modell (Rodemann): robuste Akquisition über eine Menge
     unsicherer Priori-Mittelwerte M*h statt eines einzelnen Priors.
 
-    Unterstuetzt dim=1 (urspruengliche, skalare Kernel-Distanzen) und dim>1
-    (vektorisierte Kernel ueber R^d, siehe matern_nd/rbf_nd oben). Alle
+    Unterstützt dim=1 (ursprüngliche, skalare Kernel-Distanzen) und dim>1
+    (vektorisierte Kernel über R^d, siehe matern_nd/rbf_nd oben). Alle
     Methoden nach __init__ (worst-case-/most-likely-Prior, MLL, Posterior,
-    UCB/PROBO) sind fuer beide Faelle identisch, da sie ausschliesslich ueber
-    self.kernel (dim-abhaengig gewaehlt) auf x_obs zugreifen.
+    UCB/PROBO) sind für beide Fälle identisch, da sie ausschließlich über
+    self.kernel (dim-abhängig gewählt) auf x_obs zugreifen.
     """
 
     def __init__(self, x_obs, y_obs, y_obs_vars=None, kernel=matern, c=50.0,
@@ -87,11 +87,11 @@ class BayesOptimizer:
         y_obs: array der beobachteten y-Werte
         y_obs_vars: array der beobachteten y-Varianz (aleatorische Unsicherheit),
                     None im Fall homoskedastischen Rauschens
-        kernel: 1D-Kernel-Funktion (matern/rbf); fuer dim>1 wird automatisch
-                das zugehoerige Gegenstueck aus _ND_KERNELS verwendet
+        kernel: 1D-Kernel-Funktion (matern/rbf); für dim>1 wird automatisch
+                das zugehörige Gegenstück aus _ND_KERNELS verwendet
         c: Imprecision-Parameter
-        length_scale, outputscale: Kernel-Hyperparameter (length_scale fuer dim>1
-                     Zahl oder Vektor shape (dim,) = eine Laengenskala je Dimension, ARD)
+        length_scale, outputscale: Kernel-Hyperparameter (length_scale für dim>1
+                     Zahl oder Vektor shape (dim,) = eine Längenskala je Dimension, ARD)
         dim: Dimension des Suchraums
         prior_mean_max, n_prior_means: Prior-Mittelwert-Kandidaten M in [-prior_mean_max, prior_mean_max]
         """
@@ -105,14 +105,14 @@ class BayesOptimizer:
             self.x_obs = np.array(x_obs).reshape(-1)
             self.kernel = lambda X, Y: kernel(X, Y, length_scale=length_scale, outputscale=outputscale)
         else:
-            # --- Fall dim > 1: vektorisierter Kernel ueber R^d ---
+            # --- Fall dim > 1: vektorisierter Kernel über R^d ---
             if kernel not in _ND_KERNELS:
                 raise ValueError(f"Kein mehrdimensionaler Kernel fuer {kernel.__name__} hinterlegt.")
             nd_kernel = _ND_KERNELS[kernel]
             self.x_obs = np.atleast_2d(np.array(x_obs))
             self.kernel = lambda X, Y: nd_kernel(X, Y, length_scale=length_scale, outputscale=outputscale)
 
-        # C, C_inv, s_k, S_k vorab berechnen (Rest identisch fuer dim=1 und dim>1)
+        # C, C_inv, s_k, S_k vorab berechnen (Rest identisch für dim=1 und dim>1)
         self.C = self.kernel(self.x_obs, self.x_obs)
         self.C_inv = self.robust_inverse(self.C, self.x_obs)
         self.s_k = self.C_inv @ np.ones(len(self.x_obs))
@@ -145,7 +145,7 @@ class BayesOptimizer:
         return worst_M, worst_h
 
     def compute_most_likely_prior(self):
-        """M und h mit der groessten Marginal-Log-Likelihood (MLL)."""
+        """M und h mit der größten Marginal-Log-Likelihood (MLL)."""
         mlls = [self.compute_mll_for_prior_mean(M) for M in self.Ms_]
         self.mlls = mlls
         idx = np.argmax(mlls)
@@ -162,14 +162,14 @@ class BayesOptimizer:
         return self.kernel(np.array([x]), np.array([x]))[0, 0]
 
     def _credal_width_factor(self):
-        """Breite des Credal-Sets ohne den ortsabhaengigen Faktor |1 - k(x)^T s_k|.
+        """Breite des Credal-Sets ohne den ortsabhängigen Faktor |1 - k(x)^T s_k|.
 
         Fall 1, |s_k^T y / S_k| <= 1 + c/S_k: 2c/S_k (Rodemann & Augustin 2024, Gl. 22)
         Fall 2, sonst: (|s_k^T y| + c)/S_k - |s_k^T y|/(c + S_k)
 
-        Fall 2 entspricht Gl. 21 im Paper, aber mit Betraegen: Gl. 21 gilt nur fuer
+        Fall 2 entspricht Gl. 21 im Paper, aber mit Beträgen: Gl. 21 gilt nur für
         s_k^T y > 0 und 1 - k(x)^T s_k > 0, sonst kann die Breite negativ werden.
-        Hier kommt s_k^T y < 0 regelmaessig vor, weil probo.py -y uebergibt.
+        Hier kommt s_k^T y < 0 regelmäßig vor, weil probo.py -y übergibt.
         """
         s_y = np.abs(self.s_k @ self.y_obs)
         if s_y / self.S_k > 1 + self.c / self.S_k:
@@ -196,7 +196,7 @@ class BayesOptimizer:
             return np.linalg.inv(C + self.y_obs_vars * np.eye(len(x_obs)))
 
     def predict_posterior(self, x_new, M=0.0, h=1):
-        """GP-Posterior-Mittelwert/-Varianz fuer einen neuen Punkt.
+        """GP-Posterior-Mittelwert/-Varianz für einen neuen Punkt.
 
         M: Prior-Mittelwert-Parameter
         h: +/- 1
@@ -216,14 +216,14 @@ class BayesOptimizer:
         return mu_pred, sigma2_pred
 
     def compute_mll_for_prior_mean(self, M):
-        """Marginal-Log-Likelihood fuer einen gegebenen konstanten Prior-Mittelwert M."""
+        """Marginal-Log-Likelihood für einen gegebenen konstanten Prior-Mittelwert M."""
         y_centered = self.y_obs - M
         return -0.5 * y_centered.T @ self.C_inv @ y_centered
 
     def UCB(self, x, tau=1.0):
         """Upper-Confidence-Bound am worst-/most-likely-Prior (=Standardposterior, M=0).
 
-        Rechnet in Maximierungs-Form (+mu). Die Pipeline minimiert; probo.py uebergibt
+        Rechnet in Maximierungs-Form (+mu). Die Pipeline minimiert; probo.py übergibt
         deshalb -y und negiert das Ergebnis.
         """
         mu, sigma2 = self.predict_posterior(x)
@@ -236,7 +236,7 @@ class BayesOptimizer:
 
         Unsicherheitsterm wie in Definition 11 im Paper: tau * sqrt(Var).
         Rodemanns Notebook (homo_bo_compare_af.ipynb) nutzt dagegen die Varianz
-        ohne Wurzel. Gilt ebenso fuer UCB() und die _batch-Varianten.
+        ohne Wurzel. Gilt ebenso für UCB() und die _batch-Varianten.
         Siehe docs/VERFAHREN.md.
         """
         kx = self.k_vec(x)
@@ -246,18 +246,18 @@ class BayesOptimizer:
         return mean_term + std_term + rho * self.mu_bounds_diff(x)
 
     # ------------------------------------------------------------------
-    # Vektorisierte Varianten fuer die Akquisitionsoptimierung (Focus Search)
+    # Vektorisierte Varianten für die Akquisitionsoptimierung (Focus Search)
     # ------------------------------------------------------------------
-    # Rechnen exakt dieselben Formeln wie UCB/PROBO/mu_bounds_diff oben, aber fuer
+    # Rechnen exakt dieselben Formeln wie UCB/PROBO/mu_bounds_diff oben, aber für
     # viele Punkte auf einmal (eine Kernelmatrix statt einer Python-Schleife pro
-    # Punkt). Noetig, weil die Focus Search pro BO-Iteration
+    # Punkt). Nötig, weil die Focus Search pro BO-Iteration
     # restarts * maxit * points = 5 * 5 * 1000 = 25.000 Punkte auswertet.
-    # X: dim=1 -> shape (N,), dim>1 -> shape (N, dim). Rueckgabe: shape (N,).
+    # X: dim=1 -> shape (N,), dim>1 -> shape (N, dim). Rückgabe: shape (N,).
 
     def _kernel_terms(self, X):
         """k(X) (N x n), k(x,x) (N,) und Standard-Posteriorvarianz-Anteil."""
         K = self.kernel(X, self.x_obs)                     # (N, n)
-        # k(x,x): Matern/RBF sind stationaer -> fuer alle Punkte gleich (= outputscale)
+        # k(x,x): Matern/RBF sind stationär -> für alle Punkte gleich (= outputscale)
         kxx = np.full(len(X), self.kernel(X[:1], X[:1])[0, 0])
         quad = np.sum((K @ self.C_inv) * K, axis=1)        # k(x)^T C^-1 k(x)
         return K, kxx, quad

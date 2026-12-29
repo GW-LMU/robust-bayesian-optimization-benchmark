@@ -1,4 +1,4 @@
-"""STABLE OPT (Bogunovic et al. 2018) fuer die Pipeline.
+"""STABLE OPT (Bogunovic et al. 2018) für die Pipeline.
 
 Gleiches GP-Modell wie GP_BO (Matern-3/2 mit ARD, LogNormal-Priors), damit sich die
 Verfahren nur in der Akquisition unterscheiden. Szenario prior_error: die
@@ -24,14 +24,14 @@ from main_processing.algorithms.gp_bo import (
 
 
 def sample_delta_set(dim, epsilon, n_samples, norm, rng):
-    """Endliche Stoerungsmenge zur Naeherung von Delta_eps, shape (m, dim)."""
-    # Feste Stoerungsmenge als Diskretisierung von Delta_eps:
-    # delta = 0, Achsenpunkte +-eps*e_i, halb Rand (Ecken bzw. Kugeloberflaeche), halb innen
+    """Endliche Störungsmenge zur Näherung von Delta_eps, shape (m, dim)."""
+    # Feste Störungsmenge als Diskretisierung von Delta_eps:
+    # delta = 0, Achsenpunkte +-eps*e_i, halb Rand (Ecken bzw. Kugeloberfläche), halb innen
     n_boundary = n_samples // 2
     n_inner = n_samples - n_boundary
     axis = epsilon * np.vstack([np.eye(dim), -np.eye(dim)])
 
-    if norm == "linf":                    # eps-Wuerfel, wie Metrik M3
+    if norm == "linf":                    # eps-Würfel, wie Metrik M3
         boundary = epsilon * rng.choice([-1.0, 1.0], size=(n_boundary, dim))
         inner = rng.uniform(-epsilon, epsilon, size=(n_inner, dim))
     elif norm == "l2":                    # eps-Kugel
@@ -47,7 +47,7 @@ def sample_delta_set(dim, epsilon, n_samples, norm, rng):
 
 
 class RobustLCB(AcquisitionFunction):
-    """Robuste Akquisition max_delta lcb(x + delta), negiert fuer optimize_acqf."""
+    """Robuste Akquisition max_delta lcb(x + delta), negiert für optimize_acqf."""
     # max_j lcb(x + delta_j), negiert, damit optimize_acqf (maximiert) argmin_x findet.
     # x + delta wird auf den Suchraum geschnitten.
 
@@ -60,7 +60,7 @@ class RobustLCB(AcquisitionFunction):
 
     @t_batch_mode_transform(expected_q=1)
     def forward(self, X):
-        # X: b x 1 x d -> b x m x d, alle Stoerungen je Kandidat in einem Aufruf
+        # X: b x 1 x d -> b x m x d, alle Störungen je Kandidat in einem Aufruf
         points = (X + self.deltas).clamp(self.lower_bound, self.upper_bound)
         posterior = self.model.posterior(points)
         mean = posterior.mean.squeeze(-1)
@@ -77,8 +77,8 @@ def run_stable_opt(train_X, train_Y, dim, acquisition_func,
     """Eine BO-Iteration von STABLEOPT.
 
     1) GP fitten, 2) robusten Kandidaten x~ = argmin_x max_delta lcb(x + delta) bestimmen,
-    3) unguenstigste Stoerung delta = argmax ucb(x~ + delta) suchen.
-    Rueckgabe: (next_x, acq_value, model_info). next_x ist der gestoerte Punkt x~ + delta,
+    3) ungünstigste Störung delta = argmax ucb(x~ + delta) suchen.
+    Rückgabe: (next_x, acq_value, model_info). next_x ist der gestörte Punkt x~ + delta,
     der robuste Kandidat x~ steht in model_info["robust_recommendation"].
     """
 
@@ -87,7 +87,7 @@ def run_stable_opt(train_X, train_Y, dim, acquisition_func,
             f"STABLE OPT verwendet intern feste (ucb,lcb)-Konfidenzbaender; "
             f"unbekannte/inkompatible Akquisitionsfunktion: {acquisition_func}")
 
-    if epsilon is None:                   # gleiche Stoerung wie Metrik M3
+    if epsilon is None:                   # gleiche Störung wie Metrik M3
         epsilon = config.METRIC_EPSILON
 
     bounds = torch.tensor(
@@ -135,7 +135,7 @@ def run_stable_opt(train_X, train_Y, dim, acquisition_func,
     worst_ucb = float(ucb_values.max())
 
     if norm == "linf":
-        # eps-Wuerfel um x~_t geschnitten mit X ist ein Quader -> direkt optimierbar
+        # eps-Würfel um x~_t geschnitten mit X ist ein Quader -> direkt optimierbar
         box = torch.stack([(x_tilde - epsilon).clamp_min(lower_bound),
                            (x_tilde + epsilon).clamp_max(upper_bound)])
         box_point, box_ucb = optimize_acqf(

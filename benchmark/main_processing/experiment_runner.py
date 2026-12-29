@@ -1,9 +1,9 @@
 # main_processing/experiment_runner.py
 #
-# Fuehrt die Optimierungslaeufe des Versuchsplans aus und schreibt die Ergebnisse
+# Führt die Optimierungsläufe des Versuchsplans aus und schreibt die Ergebnisse
 # iterationsweise in eine CSV-Datei (Spalten: docs/ERGEBNISFORMAT.md).
 #
-#   run_experiments        alle Laeufe, optional parallel, fortsetzbar nach Abbruch
+#   run_experiments        alle Läufe, optional parallel, fortsetzbar nach Abbruch
 #   run_single_experiment  ein Lauf: Startdesign auswerten, dann BO-Schleife
 
 import json
@@ -27,7 +27,7 @@ from main_processing.scenarios.prior_error import run_prior_error_function, eval
 from main_processing.scenarios.stochastic_input import run_stochastic_input_function, evaluate_stochastic_input_function
 
 
-# Namen der Metriken aus postprocessing.metrics.compute_all_metrics -> Spalten M1 ... M6
+# Namen der Metriken aus postprocessing.metrics.compute_all_metrics -> Spalten M1 ... M6 hier nur mitgrechnet
 METRIC_COLUMNS = {
     "nominal_regret": "M1",
     "expected_performance": "M2",
@@ -37,14 +37,14 @@ METRIC_COLUMNS = {
     "cvar": "M6",
 }
 
-# Empfehlungsregeln, die pro Iteration parallel ausgewertet werden -> Spaltensuffix
+# Empfehlungsregeln, die pro Iteration parallel ausgewertet werden -> auch nur bestimmt
 #   BO  = best observed:  Trainingspunkt mit kleinstem beobachteten f_obs
 #   POM = posterior mean: Trainingspunkt mit bestem Posterior-Mittelwert des Modells
 #   ROBUST = robuster Kandidat des Verfahrens (nur STABLEOPT, sonst leer)
 REC_RULES = ["BO", "POM", "ROBUST"]
 
 
-# Ergebnisspalten pro Iteration (nach den Experimentparametern), feste Reihenfolge fuer die CSV
+# Ergebnisspalten pro Iteration (nach den Experimentparametern), feste Reihenfolge für die CSV
 RESULT_COLUMNS = [
     "iteration", "next_x", "next_y", "next_f_true", "acq_value",
     "best_observed_so_far", "best_true_so_far", "simple_regret",
@@ -52,24 +52,24 @@ RESULT_COLUMNS = [
     # x_rec_BO, M1_BO ... M6_BO, x_rec_POM, M1_POM ... M6_POM
     *[col for rule in REC_RULES
       for col in (f"x_rec_{rule}", *[f"{m}_{rule}" for m in METRIC_COLUMNS.values()])],
-    # Zusatzinfos, um Modell und Empfehlung nachtraeglich rekonstruieren zu koennen
+    # Zusatzinfos, um Modell und Empfehlung nachträglich rekonstruieren zu können
     "prior_offset", "n_train", "mu_train", "sigma_train", "hyperparameters",
     "iter_time_s",
-    # Startdaten - nur in der Zeile mit iteration == 1 gefuellt
+    # Startdaten - nur in der Zeile mit iteration == 1 gefüllt
     "start_X", "start_f_obs", "start_f_true",
     "status", "error",
 ]
 
 
-# Signifikante Stellen fuer mu_train / sigma_train. Diese Spalten machen den Grossteil
-# der CSV aus; 6 statt ~17 Stellen halbieren die Dateigroesse ungefaehr.
+# Signifikante Stellen für mu_train / sigma_train. Diese Spalten machen den Großteil
+# der CSV aus; 6 statt ~17 Stellen halbieren die Dateigröße ungefähr.
 TRAIN_SIG_DIGITS = 6
 
 
 def _to_json(value, sig_digits=None):
-    """Wandelt Arrays, Listen und Dicts in JSON-Text fuer eine CSV-Zelle um."""
+    """Wandelt Arrays, Listen und Dicts in JSON-Text für eine CSV-Zelle um."""
     # Listen/Dicts/Arrays als JSON-String in die CSV; auslesen mit json.loads
-    # sig_digits: nur fuer numerische Arrays - rundet jeden Wert auf so viele signifikante Stellen
+    # sig_digits: nur für numerische Arrays - rundet jeden Wert auf so viele signifikante Stellen
     if value is None:
         return None
     if sig_digits is not None:
@@ -81,10 +81,10 @@ def _to_json(value, sig_digits=None):
 
 
 def get_algorithm_params(algorithm, dimension):
-    """Verfahrensspezifische Parameter aus config fuer eine Dimension."""
-    # Einstellungen aus config.ALGORITHM_CONFIGS ohne die beiden Auswahl-Schluessel.
-    # Dict-Werte mit int-Schluesseln sind dimensionsabhaengig ({2: ..., 5: ..., 10: ...})
-    # und werden hier zum Wert der aktuellen Dimension aufgeloest.
+    """Verfahrensspezifische Parameter aus config für eine Dimension."""
+    # Einstellungen aus config.ALGORITHM_CONFIGS ohne die beiden Auswahl-Schlüssel.
+    # Dict-Werte mit int-Schlüsseln sind dimensionsabhängig ({2: ..., 5: ..., 10: ...})
+    # und werden hier zum Wert der aktuellen Dimension aufgelöst.
     params = {}
     for key, value in config.ALGORITHM_CONFIGS[algorithm].items():
         if key in ("surrogate_model", "acquisition"):
@@ -99,11 +99,11 @@ def get_algorithm_params(algorithm, dimension):
 
 def select_and_run_variant(surrogate_model, acquisition_func, train_X, train_Y, dim,
                            lower_bound, upper_bound, prior_offset, rng, algo_params):
-    """Ruft das gewaehlte Verfahren fuer eine BO-Iteration auf."""
+    """Ruft das gewählte Verfahren für eine BO-Iteration auf."""
     # prior_offset: float (Szenario prior_error) oder None (alle anderen Szenarien)
-    # rng: np.random.Generator fuer Verfahren mit eigener Zufallssuche (PROBO, STABLEOPT, AIRBO)
+    # rng: np.random.Generator für Verfahren mit eigener Zufallssuche (PROBO, STABLEOPT, AIRBO)
     # algo_params: Einstellungen des Verfahrens aus config.ALGORITHM_CONFIGS (get_algorithm_params)
-    # Rueckgabe: (next_x, acq_value, model_info) mit model_info["posterior_mean"]
+    # Rückgabe: (next_x, acq_value, model_info) mit model_info["posterior_mean"]
 
     if surrogate_model == "GP_BO":
         from main_processing.algorithms import gp_bo
@@ -142,7 +142,7 @@ def select_and_run_variant(surrogate_model, acquisition_func, train_X, train_Y, 
 
 def run_and_select_scenario(scenario, prior_sigma):
     """Startdesign und Prior-Fehler des Szenarios."""
-    # Rueckgabe: (Starttensor, prior_offsets oder None)
+    # Rückgabe: (Starttensor, prior_offsets oder None)
     if scenario == "nominal":
         return run_nominal_function(scenario, prior_sigma)
     elif scenario == "prior_error":
@@ -153,9 +153,9 @@ def run_and_select_scenario(scenario, prior_sigma):
         raise ValueError(f"Unbekanntes Szenario: {scenario}")
 
 
-# Gibt den ROHEN BBOB-Wert f zurueck (COCO minimiert, die Pipeline ebenso).
+# Gibt den ROHEN BBOB-Wert f zurück (COCO minimiert, die Pipeline ebenso).
 def select_evaluate_scenario(next_x, scenario, input_sigma, objective, rng):
-    """Beobachteter Zielwert an next_x, je nach Szenario gestoert."""
+    """Beobachteter Zielwert an next_x, je nach Szenario gestört."""
     if scenario == "nominal":
         return evaluate_nominal_function(next_x, input_sigma, objective, rng)
     elif scenario == "prior_error":
@@ -170,11 +170,11 @@ def run_single_experiment(experiment):
     """Rechnet einen Optimierungslauf (eine Zeile des Versuchsplans).
 
     Ablauf: Startdesign laden und auswerten, danach in jeder Iteration Surrogatmodell
-    anpassen, naechsten Punkt bestimmen, Zielfunktion auswerten und Regret berechnen.
+    anpassen, nächsten Punkt bestimmen, Zielfunktion auswerten und Regret berechnen.
     Das Verfahren sieht nur die beobachteten Werte f_obs; die wahren Werte f_true
-    dienen ausschliesslich der Bewertung.
+    dienen ausschließlich der Bewertung.
 
-    Rueckgabe: Liste von Dicts, eine Zeile je BO-Iteration.
+    Rückgabe: Liste von Dicts, eine Zeile je BO-Iteration.
     """
 
     surrogate_model = experiment["surrogate_model"]
@@ -184,11 +184,11 @@ def run_single_experiment(experiment):
     algo_params = get_algorithm_params(experiment["algorithm"], dimension)
     instance = experiment["instance"]
     scenario = experiment["scenario"]
-    # Staerke der Stoerungen (0.0 = nicht aktiv), siehe experiment_design.get_scenario_sigmas
+    # Stärke der Störungen (0.0 = nicht aktiv), siehe experiment_design.get_scenario_sigmas
     prior_sigma = experiment["prior_sigma"]
     input_sigma = experiment["input_sigma"]
     # AIRBO braucht die Eingabeverteilung P_x (im Paper als bekannt angenommen):
-    # mit Eingaberauschen (stochastic_input) das tatsaechliche Rauschen,
+    # mit Eingaberauschen (stochastic_input) das tatsächliche Rauschen,
     # sonst das Rauschen der Robustheitsmetriken
     if experiment["surrogate_model"] == "AIRBO" and algo_params.get("noise_std") is None:
         algo_params["noise_std"] = input_sigma if input_sigma > 0 else config.METRIC_SIGMA
@@ -198,7 +198,7 @@ def run_single_experiment(experiment):
 
     lower_bound, upper_bound = config.BOUNDS
 
-    # Seeds pro Wiederholung, unabhaengig vom Algorithmus (Common Random Numbers):
+    # Seeds pro Wiederholung, unabhängig vom Algorithmus (Common Random Numbers):
     #   noise_rng -> Eingaberauschen (nur stochastic_input nutzt ihn)
     #   algo_rng  -> Zufallssuche der Verfahren (PROBO), torch-Seed -> optimize_acqf
     noise_rng = sdm.get_rng("input_noise", repetition)
@@ -217,21 +217,21 @@ def run_single_experiment(experiment):
         # Startdesign und (nur prior_error) Prior-Fehler laden
         tensor, prior_offsets = run_and_select_scenario(scenario, prior_sigma)
 
-        # Prior-Fehler dieser Wiederholung (bleibt ueber alle Iterationen gleich).
+        # Prior-Fehler dieser Wiederholung (bleibt über alle Iterationen gleich).
         # Bei nominal / stochastic_input ist prior_offsets None -> kein Prior-Fehler
         prior_offset = None if prior_offsets is None else float(prior_offsets[repetition])
 
-        # train_X: unverrauschte Startpunkte, auf Stichprobengroesse und Dimension zugeschnitten
+        # train_X: unverrauschte Startpunkte, auf Stichprobengröße und Dimension zugeschnitten
         train_X_np = np.array(tensor[repetition, :n_start_samples, :dimension], dtype=np.float64)
 
         # f_obs:   beobachtete f-Werte (bei stochastic_input an x + xi)
         f_obs = np.array([select_evaluate_scenario(x, scenario, input_sigma, objective, noise_rng)
                             for x in train_X_np])
 
-        # f_true:  wahre f-Werte an den gespeicherten x (nur fuer die Auswertung)
+        # f_true:  wahre f-Werte an den gespeicherten x (nur für die Auswertung)
         f_true = np.array([objective(x) for x in train_X_np])
         
-        # Startdaten fuer die Rekonstruktion (werden nur in Iteration 1 gespeichert)
+        # Startdaten für die Rekonstruktion (werden nur in Iteration 1 gespeichert)
         start_data = {
             "start_X": _to_json(train_X_np),
             "start_f_obs": _to_json(f_obs),
@@ -249,14 +249,14 @@ def run_single_experiment(experiment):
             train_X = torch.as_tensor(train_X_np, dtype=torch.double)
             train_Y = torch.as_tensor(f_obs, dtype=torch.double).unsqueeze(-1)
 
-            # Naechste Eingabe bestimmen, abhaengig von Surrogatmodell und Akquisitionsfunktion
+            # Nächste Eingabe bestimmen, abhängig von Surrogatmodell und Akquisitionsfunktion
             next_x, acq_value, model_info = select_and_run_variant(
                 surrogate_model, acquisition_func, train_X, train_Y, dimension,
                 lower_bound, upper_bound, prior_offset, algo_rng, algo_params)
             next_x_np = next_x.detach().cpu().numpy().astype(np.float64).reshape(-1)
 
             # Modell an den Trainingspunkten - nur gespeichert, damit andere
-            # Empfehlungsregeln (Posterior-Mittelwert, LCB) nachtraeglich moeglich sind
+            # Empfehlungsregeln (Posterior-Mittelwert, LCB) nachträglich möglich sind
             posterior_mean = model_info.get("posterior_mean")
             posterior_std = model_info.get("posterior_std")
             n_train = len(train_X_np)
@@ -272,7 +272,7 @@ def run_single_experiment(experiment):
                 x_recs["POM"] = train_X_np[int(np.argmin(mu_train))]
 
             #   ROBUST: StableOpt-Empfehlung (Bogunovic et al. 2018), x~_T = argmin_t
-            #   max_delta ucb_{t-1}(x~_t + delta) ueber alle bisherigen robusten Kandidaten.
+            #   max_delta ucb_{t-1}(x~_t + delta) über alle bisherigen robusten Kandidaten.
             #   x~_t braucht keine Beobachtung, daher ist der aktuelle Kandidat schon dabei.
             robust = model_info.get("robust_recommendation")
             if robust is not None and (best_robust is None or robust["score"] < best_robust["score"]):
@@ -280,7 +280,7 @@ def run_single_experiment(experiment):
             if best_robust is not None:
                 x_recs["ROBUST"] = np.asarray(best_robust["x"], dtype=np.float64)
 
-            # Funktionswert abhaengig vom Szenario (roher f-Wert, ggf. verrauscht)
+            # Funktionswert abhängig vom Szenario (roher f-Wert, ggf. verrauscht)
             next_y = select_evaluate_scenario(next_x_np, scenario, input_sigma, objective, noise_rng)
             next_f_true = objective(next_x_np)
 
@@ -297,17 +297,17 @@ def run_single_experiment(experiment):
                 rec_columns.update({f"{METRIC_COLUMNS[name]}_{rule}": value
                                     for name, value in metrics.items()})
 
-            # Neue Daten anhaengen: UNVERRAUSCHTES x, beobachteter Wert
+            # Neue Daten anhängen: UNVERRAUSCHTES x, beobachteter Wert
             train_X_np = np.vstack([train_X_np, next_x_np.reshape(1, -1)])
             f_obs = np.append(f_obs, next_y)
             f_true = np.append(f_true, next_f_true)
 
-            # Regret des angefragten Punkts (wahre Funktion) und laufende Summe ueber
-            # die BO-Iterationen (Startdesign nicht enthalten, fuer alle Verfahren gleich)
+            # Regret des angefragten Punkts (wahre Funktion) und laufende Summe über
+            # die BO-Iterationen (Startdesign nicht enthalten, für alle Verfahren gleich)
             instantaneous_regret = float(next_f_true - experiment["f_opt"])
             cumulative_regret += instantaneous_regret
 
-            # Experimentparameter + Iterationsergebnisse zusammenfuehren
+            # Experimentparameter + Iterationsergebnisse zusammenführen
             rows.append({
                 **experiment,
                 "iteration": iteration,
@@ -348,8 +348,8 @@ def _load_done_task_ids(output_path):
 
 
 def _run_safe(experiment):
-    """Rechnet ein Experiment und faengt Fehler ab; gibt (Zeilen, Dauer) zurueck."""
-    # Laeuft im Worker-Prozess (muss auf Modulebene stehen, damit es pickelbar ist)
+    """Rechnet ein Experiment und fängt Fehler ab; gibt (Zeilen, Dauer) zurück."""
+    # Läuft im Worker-Prozess (muss auf Modulebene stehen, damit es pickelbar ist)
     start = time.time()
     try:
         rows = run_single_experiment(experiment)
@@ -367,7 +367,7 @@ def _init_worker(threads):
 
 
 def _resolve_n_jobs(n_jobs, n_experiments):
-    """Tatsaechliche Prozesszahl aus n_jobs, Kernen und Experimenten."""
+    """Tatsächliche Prozesszahl aus n_jobs, Kernen und Experimenten."""
     # -1 = alle Kerne, -2 = alle bis auf einen, ... (wie bei joblib)
     cpu_count = os.cpu_count() or 1
     if n_jobs is None:
@@ -379,8 +379,8 @@ def _resolve_n_jobs(n_jobs, n_experiments):
 
 def _check_csv_columns(experiment, output_path):
     """Verhindert das Fortsetzen einer CSV mit abweichenden Spalten."""
-    # Angehaengt wird ohne Kopfzeile: Bei einer CSV aus einer aelteren Code-Version mit
-    # anderen Spalten wuerden die Werte sonst unbemerkt in falschen Spalten landen
+    # Angehängt wird ohne Kopfzeile: Bei einer CSV aus einer älteren Code-Version mit
+    # anderen Spalten würden die Werte sonst unbemerkt in falschen Spalten landen
     if output_path is None or not Path(output_path).exists():
         return
     expected = list(experiment.keys()) + RESULT_COLUMNS
@@ -390,7 +390,7 @@ def _check_csv_columns(experiment, output_path):
 
 
 def _append_to_csv(rows, experiment, output_path):
-    """Haengt die Zeilen eines Experiments an die Ergebnis-CSV an."""
+    """Hängt die Zeilen eines Experiments an die Ergebnis-CSV an."""
     Path(output_path).parent.mkdir(parents=True, exist_ok=True)
     write_header = not Path(output_path).exists()
     columns = list(experiment.keys()) + RESULT_COLUMNS
@@ -399,12 +399,11 @@ def _append_to_csv(rows, experiment, output_path):
 
 
 def run_experiments(experiments_table, output_path=None, n_jobs=None):
-    """Fuehrt alle Experimente aus.
-
-    output_path: optional CSV-Datei. Ergebnisse werden nach JEDEM Experiment
-    angehaengt; bereits erfolgreich gerechnete task_ids werden beim Neustart
-    uebersprungen (Fortsetzen nach Abbruch).
-    n_jobs: Anzahl paralleler Prozesse, Standard config.N_JOBS.
+    """Führt alle Experimente aus.
+       output_path: optional CSV-Datei. Ergebnisse werden nach JEDEM Experiment
+       angehängt; bereits erfolgreich gerechnete task_ids werden beim Neustart
+       übersprungen (Fortsetzen nach Abbruch).
+       n_jobs: Anzahl paralleler Prozesse, Standard config.N_JOBS.
     """
 
     done = _load_done_task_ids(output_path)
@@ -424,7 +423,7 @@ def run_experiments(experiments_table, output_path=None, n_jobs=None):
 
     def handle_result(i, experiment, rows, duration):
         """Meldet den Status und speichert die Zeilen eines fertigen Experiments."""
-        # Laeuft nur im Hauptprozess -> CSV wird nie von zwei Prozessen gleichzeitig geschrieben
+        # Läuft nur im Hauptprozess -> CSV wird nie von zwei Prozessen gleichzeitig geschrieben
         status = rows[-1]["status"] if rows else "empty"
         print(f"[{i}/{len(experiments)}] {experiment['task_id']}: {status} ({duration:.1f}s)")
         if output_path is not None:
@@ -451,7 +450,7 @@ def run_experiments(experiments_table, output_path=None, n_jobs=None):
                 try:
                     rows, duration = future.result()
                 except Exception as e:
-                    # z.B. abgestuerzter Worker-Prozess
+                    # z.B. abgestürzter Worker-Prozess
                     rows = [{**experiment, "status": "error", "error": f"{type(e).__name__}: {e}"}]
                     duration = 0.0
                 handle_result(i, experiment, rows, duration)

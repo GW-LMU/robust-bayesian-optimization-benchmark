@@ -1,11 +1,11 @@
 # postprocessing/excel_export.py
 #
 # Erstellt aus der Ergebnis-CSV des experiment_runner eine Excel-Datei.
-# Grundlage ist immer die KOMPLETTE CSV (auch Ergebnisse frueherer, fortgesetzter Laeufe).
+# Grundlage ist immer die KOMPLETTE CSV (auch Ergebnisse früherer, fortgesetzter Läufe).
 #
-# Blaetter:
+# Blätter:
 #   Daten        - alle Zeilen, ohne die langen JSON-Spalten (Modell, Startdaten)
-#   Verlauf      - Mittelwert/Std ueber die Wiederholungen je Iteration
+#   Verlauf      - Mittelwert/Std über die Wiederholungen je Iteration
 #                  (z. B. Mean Optimization Path nach Rodemann & Augustin)
 #   Endwerte     - wie Verlauf, aber nur die letzte Iteration jedes Experiments
 #   Fehler       - Experimente mit status == "error" (nur falls vorhanden)
@@ -15,13 +15,13 @@ from pathlib import Path
 import pandas as pd
 
 
-# Lange JSON-Spalten - bleiben in der CSV, gehoeren aber nicht in Excel
+# Lange JSON-Spalten - bleiben in der CSV, gehören aber nicht in Excel
 JSON_COLUMNS = [
     "mu_train", "sigma_train", "hyperparameters",
     "start_X", "start_f_obs", "start_f_true",
 ]
 
-# Ein Experiment-Setup ohne Wiederholung -> ueber diese Spalten wird gemittelt
+# Ein Experiment-Setup ohne Wiederholung -> über diese Spalten wird gemittelt
 GROUP_COLUMNS = [
     "algorithm", "surrogate_model", "acquisition_func",
     "function", "dimension", "instance", "scenario", "intensity",
@@ -41,7 +41,7 @@ EXCEL_MAX_ROWS = 1_048_575  # ohne Kopfzeile
 
 
 def aggregate(df, group_columns):
-    """Mittelwert und Standardabweichung je Gruppe ueber die Wiederholungen."""
+    """Mittelwert und Standardabweichung je Gruppe über die Wiederholungen."""
     values = [c for c in VALUE_COLUMNS if c in df.columns]
     grouped = df.groupby(group_columns, dropna=False)
     summary = grouped[values].agg(["mean", "std"])
@@ -51,7 +51,7 @@ def aggregate(df, group_columns):
 
 
 def export_excel(csv_path, xlsx_path=None):
-    """Erstellt aus der Ergebnis-CSV eine Excel-Datei und gibt deren Pfad zurueck."""
+    """Erstellt aus der Ergebnis-CSV eine Excel-Datei und gibt deren Pfad zurück."""
     csv_path = Path(csv_path)
     xlsx_path = Path(xlsx_path) if xlsx_path is not None else csv_path.with_suffix(".xlsx")
 
@@ -59,7 +59,7 @@ def export_excel(csv_path, xlsx_path=None):
     df = pd.read_csv(csv_path, usecols=[c for c in header if c not in JSON_COLUMNS])
 
     ok = df[df["status"] == "ok"]
-    # Fehler, die bei einem spaeteren (fortgesetzten) Lauf erfolgreich nachgerechnet wurden, weglassen
+    # Fehler, die bei einem späteren (fortgesetzten) Lauf erfolgreich nachgerechnet wurden, weglassen
     errors = df[(df["status"] != "ok") & ~df["task_id"].isin(ok["task_id"])]
 
     group_columns = [c for c in GROUP_COLUMNS if c in df.columns]

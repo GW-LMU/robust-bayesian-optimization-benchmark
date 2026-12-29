@@ -1,6 +1,6 @@
 # preprocessing/seed_manager.py
 #
-# Zentrale Zufallssteuerung. Jeder Seed haengt nur vom Master-Seed, dem Zweck (z. B.
+# Zentrale Zufallssteuerung. Jeder Seed hängt nur vom Master-Seed, dem Zweck (z. B.
 # "initial_design") und der Wiederholung ab, nicht vom Verfahren oder Szenario. Damit
 # erhalten alle Verfahren dieselben Zufallsbedingungen (Common Random Numbers).
 
@@ -23,20 +23,20 @@ def make_seed(purpose, repetition):
         byteorder="little")
 
 
-# Erstellt einen unabhaengigen NumPy-Generator
+# Erstellt einen unabhängigen NumPy-Generator
 def get_rng(purpose, repetition):
-    """Unabhaengiger NumPy-Generator fuer Zweck und Wiederholung."""
+    """Unabhängiger NumPy-Generator für Zweck und Wiederholung."""
     return np.random.default_rng(make_seed(purpose, repetition))
 
 
-# Liefert die Seeds aller Wiederholungen fuer einen Zweck.
+# Liefert die Seeds aller Wiederholungen für einen Zweck.
 def get_seeds(purpose):
-    """Seeds aller Wiederholungen fuer einen Zweck."""
+    """Seeds aller Wiederholungen für einen Zweck."""
     return [make_seed(purpose, i) for i in range(N_WIEDERHOLUNG)]
 
 
 # Feste Seed-Listen pro Zweck, Index = Wiederholung.
 # Eingaberauschen (und die Prior-Richtung nur bei direction="random") holen sich ihren
-# Generator direkt ueber get_rng("input_noise" | "prior", repetition).
+# Generator direkt über get_rng("input_noise" | "prior", repetition).
 START_SAMPLE_SEEDS = get_seeds("initial_design")
 ALGORITHM_SEEDS = get_seeds("algorithm")

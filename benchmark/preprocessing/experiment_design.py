@@ -1,16 +1,16 @@
 
 # preprocessing/experiment_design.py
 #
-# Erstellt den Versuchsplan: vollstaendige Kombination aus Szenario, Verfahren, Funktion,
-# Dimension, Instanz, Stoerungsstufe und Wiederholung (Werte aus config.py).
+# Erstellt den Versuchsplan: vollständige Kombination aus Szenario, Verfahren, Funktion,
+# Dimension, Instanz, Störungsstufe und Wiederholung (Werte aus config.py).
 
 from itertools import product
 from preprocessing import config
 from preprocessing.coco_setup import get_bbob_fopt_exact
 
-# Intensitaetsstufen je Szenario (aus config); nominal hat nur Stufe 0.0
+# Intensitätsstufen je Szenario (aus config); nominal hat nur Stufe 0.0
 def get_scenario_intensities(scenario):
-    """Stoerungsstufen eines Szenarios."""
+    """Störungsstufen eines Szenarios."""
     if scenario == "nominal":
         return [0.0]
     if scenario == "prior_error":
@@ -20,7 +20,7 @@ def get_scenario_intensities(scenario):
     raise ValueError(f"Unbekanntes Szenario: {scenario}")
 
 
-# Staerke der beiden Stoerungen: (prior_sigma, input_sigma), 0.0 = Stoerung nicht aktiv
+# Stärke der beiden Störungen: (prior_sigma, input_sigma), 0.0 = Störung nicht aktiv
 def get_scenario_sigmas(scenario, intensity):
     """(prior_sigma, input_sigma) zu Szenario und Stufe."""
     return (intensity if scenario == "prior_error" else 0.0,
@@ -29,9 +29,8 @@ def get_scenario_sigmas(scenario, intensity):
 
 def create_experiment_table():
     """Versuchsplan als Liste von Dicts, ein Eintrag je Optimierungslauf.
-
-    Enthaelt auch die Stufe 0.0 der Stoerszenarien; diese entspricht dem nominalen Fall
-    und wird mit remove_duplicate_nominal_runs() entfernt.
+       Enthält auch die Stufe 0.0 der Störszenarien; diese entspricht dem nominalen Fall
+       und wird mit remove_duplicate_nominal_runs() entfernt.
     """
     experiments = []
 
@@ -93,7 +92,7 @@ def create_experiment_table():
 # Intensität 0.0 bei einem Störungsszenario entspricht dem nominalen Fall.
 # Diese Läufe werden entfernt, damit der nominale Fall nur einmal gerechnet wird.
 def remove_duplicate_nominal_runs(experiments):
-    """Entfernt Stufe 0.0 der Stoerszenarien (entspricht nominal)."""
+    """Entfernt Stufe 0.0 der Störszenarien (entspricht nominal)."""
     filtered_experiments = [
         experiment
         for experiment in experiments

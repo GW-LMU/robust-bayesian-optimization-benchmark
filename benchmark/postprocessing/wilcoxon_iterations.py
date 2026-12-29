@@ -4,9 +4,9 @@
 # Iteration (CHECKPOINTS, vorab festgelegt). Liegt ein Checkpoint hinter der
 # letzten Iteration eines Settings, wird stattdessen die letzte Iteration getestet.
 #
-# Pro Setting (Szenario x Intensitaet x Funktion x Dimension) und Checkpoint t
+# Pro Setting (Szenario x Intensität x Funktion x Dimension) und Checkpoint t
 # wird das Referenzverfahren (PROBO) gegen jedes andere Verfahren getestet:
-#     d_r(t) = log10(m_PROBO,r(t)) - log10(m_B,r(t))      (gepaart ueber Wiederholung r)
+#     d_r(t) = log10(m_PROBO,r(t)) - log10(m_B,r(t))      (gepaart über Wiederholung r)
 # Test, Pratt-Behandlung der Nulldifferenzen und r_rb wie in statistics.py.
 #
 # Darstellung als "vorzeichenbehafteter p-Wert":
@@ -14,7 +14,7 @@
 # Oberhalb des grauen Bands ist PROBO signifikant besser, unterhalb signifikant
 # schlechter, im Band kein signifikanter Unterschied (p >= 0.05).
 #
-# Mehrfachtests: Holm-Korrektur ueber alle Tests eines Settings, also ueber
+# Mehrfachtests: Holm-Korrektur über alle Tests eines Settings, also über
 # Checkpoints x Gegner (hier 5 x 4 = 20 Tests). Durch die wenigen, vorab
 # festgelegten Checkpoints bleibt die Korrektur scharf genug.
 
@@ -44,11 +44,11 @@ CHECKPOINTS = (1, 25, 50, 75, 100)      # 100 > 90 Iterationen -> getestet wird 
 
 
 def load_all_iterations(csv_path, metric="simple_regret", scenarios=None):
-    """Laedt eine Metrik fuer alle Iterationen der erfolgreichen Laeufe."""
+    """Lädt eine Metrik für alle Iterationen der erfolgreichen Läufe."""
     cols = ["algorithm", "function", "dimension", "scenario", "intensity",
             "repetition", "iteration", "status", metric]
     parts = []
-    # Die CSV kann mehrere GB gross sein -> stueckweise lesen und sofort filtern
+    # Die CSV kann mehrere GB groß sein -> stückweise lesen und sofort filtern
     for chunk in pd.read_csv(csv_path, usecols=cols, chunksize=200_000):
         keep = chunk["status"] == "ok"
         if scenarios is not None:
@@ -106,7 +106,7 @@ def p_ticks(limit):
 
 
 def plot_wilcoxon_over_iterations(table, scenario, intensity, out_path, reference=REFERENCE):
-    """Ein Bild pro Szenario und Intensitaet: Zeilen = Dimension, Spalten = Funktion,
+    """Ein Bild pro Szenario und Intensität: Zeilen = Dimension, Spalten = Funktion,
     je Panel eine Linie pro Gegner (vorzeichenbehafteter, Holm-korrigierter p-Wert)."""
     sub = table[(table["scenario"] == scenario) & (table["intensity"] == intensity)]
     functions = sorted(sub["function"].unique())
@@ -131,7 +131,7 @@ def plot_wilcoxon_over_iterations(table, scenario, intensity, out_path, referenc
                     continue
                 color = OPPONENT_COLORS.get(opponent, MUTED)
                 # Punkte = Tests, seitlich versetzt, damit gleiche p-Werte sichtbar
-                # bleiben; die duenne Linie verbindet nur zur Orientierung
+                # bleiben; die dünne Linie verbindet nur zur Orientierung
                 x = line["iteration"] + 1.2 * (k - (len(opponents) - 1) / 2)
                 ax.plot(x, line["signed_log_p"], color=color, lw=0.8, alpha=0.45, zorder=2)
                 ax.plot(x, line["signed_log_p"], color=color, lw=0, marker="o",
@@ -182,21 +182,21 @@ def scenario_title(scenario, intensity):
 LABEL_FILL, LABEL_EDGE = "#efeee9", "#c3c2b7"
 
 
-CELL_W, CELL_H = 0.44, 0.28       # Zellgroesse in Zoll
+CELL_W, CELL_H = 0.44, 0.28       # Zellgröße in Zoll
 
 
 def effective_width(n_rows, n_cols, n_cp, height, hspace, wspace, cell_w=CELL_W):
-    """Breite, auf die sich die gedruckte Schriftgroesse bezieht: Bildbreite oder, bei hohen
-    Bildern, die Breite, bei der die Hoehe gerade noch auf die Seite passt (7,4 Zoll)."""
+    """Breite, auf die sich die gedruckte Schriftgröße bezieht: Bildbreite oder, bei hohen
+    Bildern, die Breite, bei der die Höhe gerade noch auf die Seite passt (7,4 Zoll)."""
     width = n_cols * n_cp * cell_w + (n_cols - 1) * wspace + 3.4
     full = n_rows * height * CELL_H + (n_rows - 1) * hspace + 1.6
-    # hoechstens so gross, dass "d = 10" noch in eine Zeile der Heatmap passt
+    # höchstens so groß, dass "d = 10" noch in eine Zeile der Heatmap passt
     return min(max(width, full * PRINT_WIDTH / 7.4), 15.5)
 
 
 def draw_row_labels(ax, settings, y_pos, width):
-    """Links neben dem Panel: ein Kaestchen je Funktion (ueber ihre Zeilen),
-    daneben je Dimension ein eigenes Kaestchen."""
+    """Links neben dem Panel: ein Kästchen je Funktion (über ihre Zeilen),
+    daneben je Dimension ein eigenes Kästchen."""
     dim_x0, dim_w = -2.25, 1.65         # in Zellbreiten, links von x = -0.5
     fn_x0, fn_w = dim_x0 - 1.2, 1.15
     pad = 0.06
@@ -215,7 +215,7 @@ def draw_row_labels(ax, settings, y_pos, width):
 
 def settings_layout(table, gap=0.6):
     """Zeilen (Funktion, Dimension) und ihre y-Positionen; zwischen den Funktionen
-    eine Luecke von gap Zellen."""
+    eine Lücke von gap Zellen."""
     settings = (table[["function", "dimension"]].drop_duplicates()
                 .sort_values(["function", "dimension"]))
     settings = list(settings.itertuples(index=False, name=None))
@@ -249,8 +249,8 @@ def draw_effect_panel(ax, sub, settings, y_pos, height, norm, width):
 
 
 def plot_wilcoxon_heatmap_by_scenario(table, scenario, out_path, reference=REFERENCE):
-    """Ein Bild pro Szenario: Spalten-Panels = Gegner, Zeilen-Bloecke = Intensitaeten
-    (nominal: ein Block, gestoerte Szenarien: ein Block je Stufe).
+    """Ein Bild pro Szenario: Spalten-Panels = Gegner, Zeilen-Blöcke = Intensitäten
+    (nominal: ein Block, gestörte Szenarien: ein Block je Stufe).
     Je Panel: Zeilen = Funktion x Dimension, Spalten = Checkpoint."""
     sub = table[table["scenario"] == scenario]
     intensities = sorted(sub["intensity"].unique())
@@ -307,18 +307,18 @@ def plot_wilcoxon_heatmap(table, out_path, reference=REFERENCE):
 
 def plot_checkpoint_heatmap(table, out_path, row_key, row_values, row_title, colorbar_label,
                             title, transpose=False):
-    """Uebersicht aller Checkpoint-Tests in einem Bild.
+    """Übersicht aller Checkpoint-Tests in einem Bild.
 
-    Spalten-Panels = Szenario x Intensitaet, Zeilen-Panels = Werte von row_key.
-    transpose=True dreht das um: Zeilen-Panels = Szenario x Intensitaet,
+    Spalten-Panels = Szenario x Intensität, Zeilen-Panels = Werte von row_key.
+    transpose=True dreht das um: Zeilen-Panels = Szenario x Intensität,
     Spalten-Panels = Werte von row_key.
     Je Panel: Zeilen = Funktion x Dimension, Spalten = Checkpoint.
-    Farbe = Effektstaerke r_rb (blau = d < 0, rot = d > 0),
+    Farbe = Effektstärke r_rb (blau = d < 0, rot = d > 0),
     Sterne = Holm-korrigierte Signifikanz.
     """
     stages = (table[["scenario", "intensity"]].drop_duplicates()
               .sort_values(["scenario", "intensity"]))
-    # nominal zuerst, danach die gestoerten Szenarien
+    # nominal zuerst, danach die gestörten Szenarien
     stages = pd.concat([stages[stages["scenario"] == "nominal"],
                         stages[stages["scenario"] != "nominal"]])
     stages = list(stages.itertuples(index=False, name=None))
@@ -326,7 +326,7 @@ def plot_checkpoint_heatmap(table, out_path, row_key, row_values, row_title, col
     norm = Normalize(vmin=-1, vmax=1)
 
     n_cp = table.groupby(["scenario", "intensity"])["iteration"].nunique().max()
-    # Panel-Raster: Liste der Zeilen- und Spalten-Eintraege, je (Filter, Titel)
+    # Panel-Raster: Liste der Zeilen- und Spalten-Einträge, je (Filter, Titel)
     value_items = [((row_value,), row_title(row_value)) for row_value in row_values]
     stage_items = [((scenario, intensity), scenario_title(scenario, intensity))
                    for scenario, intensity in stages]
@@ -349,7 +349,7 @@ def plot_checkpoint_heatmap(table, out_path, row_key, row_values, row_title, col
                 ax.set_title(col_label, fontsize=pt(LABEL, width), color=INK)
             if c == 0:
                 draw_row_labels(ax, settings, y_pos, width)
-                # links neben den Beschriftungs-Kaestchen
+                # links neben den Beschriftungs-Kästchen
                 ax.text(-3.6, (height - 1) / 2, row_label, fontsize=pt(PANEL, width),
                         color=INK, rotation=90, ha="right", va="center", clip_on=False)
             if r == len(rows) - 1:
@@ -393,7 +393,7 @@ if __name__ == "__main__":
     print(save_table(table, f"wilcoxon_checkpoints_{Path(csv).stem}_{metric}"))
     out_dir = config.run_figures_dir(csv, "checkpoints")
     print(plot_wilcoxon_heatmap(table, out_dir / f"wilcoxon_checkpoints_heatmap_{metric}.png"))
-    # Variante: ein Bild je Szenario, Spalten = Gegner, Bloecke = Intensitaeten
+    # Variante: ein Bild je Szenario, Spalten = Gegner, Blöcke = Intensitäten
     for scenario in table["scenario"].unique():
         print(plot_wilcoxon_heatmap_by_scenario(
             table, scenario, out_dir / f"wilcoxon_checkpoints_heatmap_{scenario}_{metric}.png"))

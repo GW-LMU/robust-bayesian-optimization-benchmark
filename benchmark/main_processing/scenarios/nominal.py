@@ -1,6 +1,6 @@
 # main_processing/scenarios/nominal.py
 #
-# Nominales Szenario (Referenz ohne Stoerung) und das gemeinsame Startdesign aller Szenarien.
+# Nominales Szenario (Referenz ohne Störung) und das gemeinsame Startdesign aller Szenarien.
 
 from functools import lru_cache
 
@@ -10,7 +10,7 @@ from scipy.stats import qmc
 from preprocessing import seed_manager as sdm
 from preprocessing import config
 
-# Latin Hypercube Sampler (McKay et al. 1979); try/except: aeltere SciPy-Versionen nennen
+# Latin Hypercube Sampler (McKay et al. 1979)
 # das Argument "seed" statt "rng"
 def _latin_hypercube(d, seed):
     """Latin-Hypercube-Sampler mit festem Seed."""
@@ -21,9 +21,9 @@ def _latin_hypercube(d, seed):
         return qmc.LatinHypercube(d=d, scramble=True, seed=generator)
 
 
-# Baut den Startdesign-Tensor mit LHS wie im Paper von Rodemann & Augustin (2024), Imprecise Bayesian Optimization, Knowledge-Based Systems 300, 112186.
-# Gemeinsames Startdesign fuer ALLE Szenarien (Common Random Numbers).
-# Gecacht, da es nicht vom Szenario abhaengt -> nur einmal pro Prozess gebaut.
+# Baut den Startdesign-Tensor mit LHS wie im Paper von Rodemann & Augustin (2024)
+# Gemeinsames Startdesign für ALLE Szenarien (Common Random Numbers).
+# Gecacht, da es nicht vom Szenario abhängt -> nur einmal pro Prozess gebaut.
 @lru_cache(maxsize=1)
 def _build_tensor_cached():
     """Startdesigns aller Wiederholungen, shape (Wiederholung, Punkt, Dimension)."""
@@ -48,17 +48,17 @@ def _build_tensor_cached():
             u_bounds=np.full(max_dim, upper)
         )
 
-    tensor.flags.writeable = False       # Schutz: Cache darf nicht veraendert werden
+    tensor.flags.writeable = False       # Schutz: Cache darf nicht verändert werden
     return tensor
 
 
 def build_tensor():
-    """Gemeinsames Startdesign aller Szenarien (schreibgeschuetzt)."""
+    """Gemeinsames Startdesign aller Szenarien (schreibgeschützt)."""
     return _build_tensor_cached()
 
 
 def evaluate_nominal_function(next_x, intensity, objective, rng):
-    """Ungestoerte Auswertung: f_obs(x) = f_true(x)."""
+    """Ungestörte Auswertung: f_obs(x) = f_true(x)."""
     return objective(next_x)
 
 

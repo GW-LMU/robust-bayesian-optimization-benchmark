@@ -1,23 +1,23 @@
 # postprocessing/mean_rank.py
 #
-# Ergebnisuebersicht bei Iteration t = 90 in einer Abbildung:
+# Ergebnisübersicht bei Iteration t = 90 in einer Abbildung:
 #   (A) mittlerer Rang der Verfahren, (B) PROBO gegen die anderen, (C) Robustheit
 # Aufruf aus benchmark/: python -m postprocessing.mean_rank [csv]
 #   (ohne Argument: neueste CSV in results/raw/; ein ZIP wird direkt gelesen)
 #
 # Mittlerer Rang (Demsar 2006, S. 11; Vecek et al. 2014, S. 666):
-#   1. Median des Simple Regrets ueber die 30 Wiederholungen, je Konfiguration und Verfahren
+#   1. Median des Simple Regrets über die 30 Wiederholungen, je Konfiguration und Verfahren
 #   2. Verfahren je Konfiguration ordnen: Rang 1 = kleinster Median = bestes Verfahren
-#   3. Arithmetisches Mittel der Raenge ueber die 15 Konfigurationen eines Szenarios
-# Konfiguration = Szenario x Intensitaet x Funktion x Dimension.
-# Der mittlere Rang ist rein deskriptiv: er zeigt weder Groesse noch Signifikanz.
+#   3. Arithmetisches Mittel der Ränge über die 15 Konfigurationen eines Szenarios
+# Konfiguration = Szenario x Intensität x Funktion x Dimension.
+# Der mittlere Rang ist rein deskriptiv: er zeigt weder Größe noch Signifikanz.
 #
-# Eingabe: Ergebnis-CSV fuer (A) sowie die fertigen Tabellen in results/tables/ fuer (B)
+# Eingabe: Ergebnis-CSV für (A) sowie die fertigen Tabellen in results/tables/ für (B)
 #   und (C): wilcoxon_checkpoints_* (wilcoxon_iterations.py) und wilcoxon_robustheit_*
-#   (wilcoxon_robustness.py). Beide Skripte muessen vorher gelaufen sein, es werden hier
+#   (wilcoxon_robustness.py). Beide Skripte müssen vorher gelaufen sein, es werden hier
 #   keine Tests neu gerechnet.
 # Ausgabe: ergebnisuebersicht.png im Abbildungsordner des Laufs, Unterordner "rang";
-#   die mittleren Raenge werden zusaetzlich im Terminal ausgegeben.
+#   die mittleren Ränge werden zusätzlich im Terminal ausgegeben.
 
 import sys
 from pathlib import Path
@@ -55,9 +55,9 @@ INK, MUTED = "#1a1a1a", "#444444"
 # Berechnung
 # ----------------------------------------------------------------------------
 def load_iteration(csv_path, iteration=ITERATION, metric=METRIC):
-    """Werte aller erfolgreichen Laeufe in einer Iteration."""
+    """Werte aller erfolgreichen Läufe in einer Iteration."""
     cols = CONFIG_KEYS + ["algorithm", "repetition", "iteration", "status", metric]
-    # Die CSV ist mehrere GB gross -> stueckweise lesen und sofort filtern
+    # Die CSV ist mehrere GB groß -> stückweise lesen und sofort filtern
     parts = [chunk[(chunk["status"] == "ok") & (chunk["iteration"] == iteration)]
              for chunk in pd.read_csv(csv_path, usecols=cols, chunksize=200_000)]
     return pd.concat(parts)
@@ -66,7 +66,7 @@ def load_iteration(csv_path, iteration=ITERATION, metric=METRIC):
 def mean_ranks(df, metric=METRIC):
     """Mittlerer Rang: Zeilen = Verfahren, Spalten = Szenarien."""
     median = df.groupby(CONFIG_KEYS + ["algorithm"])[metric].median().unstack()
-    # rank(): kleinster Median = Rang 1, bei Gleichstand der Durchschnitt der Raenge
+    # rank(): kleinster Median = Rang 1, bei Gleichstand der Durchschnitt der Ränge
     ranks = median[list(ALGORITHMS)].rank(axis=1)
     return ranks.groupby(["scenario", "intensity"]).mean().loc[SCENARIOS].T
 
@@ -84,9 +84,6 @@ def significant(table, scenario, intensity, column, algo):
 # ----------------------------------------------------------------------------
 def draw_heatmap(ax, values, texts, cmap, limits, white, bold=None):
     """Heatmap mit beschrifteten Zellen.
-
-    white: Funktion Wert -> True, wenn die Zelle so dunkel ist, dass weisse Schrift noetig ist
-    bold:  Wahrheitsmatrix der fett gedruckten Zellen
     """
     ax.imshow(values, cmap=cmap, vmin=limits[0], vmax=limits[1], aspect="auto")
     n_rows, n_cols = values.shape
@@ -95,7 +92,7 @@ def draw_heatmap(ax, values, texts, cmap, limits, white, bold=None):
             ax.text(j, i, texts[i][j], ha="center", va="center", fontsize=7,
                     color="white" if white(values[i, j]) else INK,
                     fontweight="bold" if bold is not None and bold[i, j] else "normal")
-    # weisse Linien zwischen den Zellen
+    # weiße Linien zwischen den Zellen
     ax.set_xticks(np.arange(-0.5, n_cols), minor=True)
     ax.set_yticks(np.arange(-0.5, n_rows), minor=True)
     ax.grid(which="minor", color="white", lw=1.5)
@@ -105,8 +102,8 @@ def draw_heatmap(ax, values, texts, cmap, limits, white, bold=None):
 
 
 def label_scenarios(ax, with_nominal, title, note):
-    """Achsenbeschriftung der Uebersicht: Stufen, darunter Szenario und Erlaeuterung."""
-    first = 1 if with_nominal else 0  # Spalte der ersten Stoerstufe
+    """Achsenbeschriftung der Übersicht: Stufen, darunter Szenario und Erläuterung."""
+    first = 1 if with_nominal else 0  # Spalte der ersten Störstufe
     ax.set_xticks(range(first + 4), ["–"] * first + ["0,5", "2,0", "0,25", "0,5"])
     groups = [(first + 0.5, "Prior-Fehler"), (first + 2.5, "Eingabestörung")]
     if with_nominal:
@@ -123,7 +120,7 @@ def plot_overview(ranks, comparison, robustness, out_path):
     """Drei Heatmaps mit gemeinsamen Zeilen (Verfahren)."""
     fig, (ax_a, ax_b, ax_c) = plt.subplots(1, 3, figsize=(7.4, 2.75), sharey=True,
                                            width_ratios=[5, 5, 4])
-    # (A) mittlerer Rang ueber alle 15 Konfigurationen eines Szenarios
+    # (A) mittlerer Rang über alle 15 Konfigurationen eines Szenarios
     values = ranks.values
     texts = [[f"{v:.2f}".replace(".", ",") for v in row] for row in values]
     best = np.isclose(values, values.min(axis=0))
@@ -145,7 +142,7 @@ def plot_overview(ranks, comparison, robustness, out_path):
               ha="center", va="center", fontsize=6.8, color=MUTED, style="italic")
     label_scenarios(ax_b, True, "(B) PROBO gegen …", "Anzahl signifikanter Unterschiede (von 15)")
 
-    # (C) signifikante Verschlechterungen gegenueber nominal (r_rb > 0 = schlechter)
+    # (C) signifikante Verschlechterungen gegenüber nominal (r_rb > 0 = schlechter)
     worse = np.array([[(significant(robustness, s, level, "A", algo) > 0).sum()
                        for s, level in SCENARIOS[1:]] for algo in ALGORITHMS])
     draw_heatmap(ax_c, worse, worse.astype(str), LOSS_CMAP, (0, 15), lambda v: v > 12)
@@ -167,7 +164,7 @@ def load_table(prefix, run):
 
 if __name__ == "__main__":
     csv = Path(sys.argv[1]) if len(sys.argv) > 1 else config.latest_results_csv()
-    # Tabellen zuerst laden, damit ein fehlender Schritt vor dem langen Einlesen auffaellt
+    # Tabellen zuerst laden, damit ein fehlender Schritt vor dem langen Einlesen auffällt
     comparison = load_table("wilcoxon_checkpoints", csv.stem)
     robustness = load_table("wilcoxon_robustheit", csv.stem)
 

@@ -1,6 +1,6 @@
 """GP_BO: Standard-GP-BO als Referenzverfahren (BoTorch SingleTaskGP + LCB).
 
-Enthaelt ausserdem die gemeinsamen Bausteine der BoTorch-Verfahren (GP_BO, RP_BO,
+Enthält außerdem die gemeinsamen Bausteine der BoTorch-Verfahren (GP_BO, RP_BO,
 STABLEOPT): Kernel mit dimensionsskaliertem LogNormal-Prior (Hvarfner et al. 2024),
 Likelihood, Posterior-Funktionen und Ausgabe der Hyperparameter.
 """
@@ -57,7 +57,7 @@ _MATERN_NU = {"Matern52_ARD": 2.5, "Matern32_ARD": 1.5}
 def get_covar_module(kernel, ard_num_dims):
     """GPyTorch-Kernel zu einem Kernel-Namen aus config.ALGORITHM_CONFIGS."""
     # Kernel-Name aus config.ALGORITHM_CONFIGS -> GPyTorch-Kernel. Alle Varianten mit
-    # ARD und demselben dimensionsskalierten LogNormal-Prior auf die Laengenskalen
+    # ARD und demselben dimensionsskalierten LogNormal-Prior auf die Längenskalen
     if kernel == "RBF_ARD":
         return get_covar_module_with_dim_scaled_prior(ard_num_dims=ard_num_dims)
     if kernel not in _MATERN_NU:
@@ -96,9 +96,9 @@ def posterior_std_fn(model):
 
 
 def get_hyperparameters(model, prior_offset, kernel, mean_free=None):
-    """Geschaetzte Modellparameter als Dict fuer die Ergebnis-CSV."""
+    """Geschätzte Modellparameter als Dict für die Ergebnis-CSV."""
     # Alles, was zusammen mit den Trainingsdaten den Posterior eindeutig festlegt.
-    # Laengenskalen beziehen sich auf den normierten Eingaberaum [0, 1]^d (Normalize),
+    # Längenskalen beziehen sich auf den normierten Eingaberaum [0, 1]^d (Normalize),
     # Rauschen und Mean-Konstante auf standardisierte y-Werte (Standardize).
     # mean_free = frei gefitteter Mittelwert c_hat, mean_constant = verwendeter
     # (bei Prior-Fehler c_hat + delta, siehe scenarios/prior_error.py)
@@ -117,8 +117,7 @@ def get_hyperparameters(model, prior_offset, kernel, mean_free=None):
 def run_gaussian_process(train_X, train_Y, dim, acquisition_func, lower_bound, upper_bound, prior_offset=None,
                          *, kernel, beta, num_restarts, raw_samples):
     """Eine BO-Iteration der Standard-GP-BO.
-
-    Rueckgabe: (next_x, acq_value, model_info), wie bei allen run_*()-Funktionen.
+       Rückgabe: (next_x, acq_value, model_info), wie bei allen run_*()-Funktionen.
     """
     # kernel, beta, num_restarts, raw_samples: aus config.ALGORITHM_CONFIGS["GP_BO"]
     gp_bounds = torch.tensor([[lower_bound] * dim, [upper_bound] * dim], dtype=torch.double)

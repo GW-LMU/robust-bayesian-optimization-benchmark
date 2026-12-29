@@ -1,2 +1,2 @@
-# Abhaengigkeiten des Benchmarks (feste Versionen, Python 3.11)
+# Abhängigkeiten des Benchmarks (feste Versionen, Python 3.11)
 -r benchmark/requirements.txt

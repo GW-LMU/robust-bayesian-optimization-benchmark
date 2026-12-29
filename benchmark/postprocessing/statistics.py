@@ -4,7 +4,7 @@
 #
 # Paarung: Wiederholung r nutzt bei allen Verfahren und Szenarien dieselben
 # Seeds (Startdesign, Prior, Rauschen; siehe preprocessing/seed_manager.py),
-# daher wird pro Setting (Funktion x Dimension x Intensitaet) immer
+# daher wird pro Setting (Funktion x Dimension x Intensität) immer
 # Wiederholung r mit Wiederholung r verglichen.
 #
 # Zwei Fragestellungen:
@@ -12,15 +12,15 @@
 #        d_r = log10(m_A,r) - log10(m_B,r)
 #   2. Robustheitsverlust (robustness_loss_table): jedes Verfahren gegen sich
 #      selbst im nominalen Fall, und der Verlust zweier Verfahren gegeneinander
-#        Delta_r = log10(m_gestoert,r) - log10(m_nominal,r)
-#        d_r     = Delta_A,r - Delta_B,r   (Interaktion Verfahren x Stoerung)
+#        Delta_r = log10(m_gestört,r) - log10(m_nominal,r)
+#        d_r     = Delta_A,r - Delta_B,r   (Interaktion Verfahren x Störung)
 #
-# Auswertung der Differenzen d (fuer beide gleich):
+# Auswertung der Differenzen d (für beide gleich):
 #   d < 0  ->  kleinerer Regret (besser) bzw. kleinerer Verlust
 #   Faktor = 10^median(d), z. B. 0.3 = im Median 30 % des Regrets der Referenz
 #   r_rb   = (W+ - W-) / (W+ + W-) in [-1, 1], Rang-biseriale Korrelation
 #            (-1 = in jeder Wiederholung besser, +1 = in jeder schlechter)
-# Mehrfachtests: Holm-Korrektur ueber alle Tests einer Abbildung.
+# Mehrfachtests: Holm-Korrektur über alle Tests einer Abbildung.
 
 import sys
 from pathlib import Path
@@ -37,7 +37,7 @@ from postprocessing.plot_style import LABEL, PANEL, TICK, finish, pt
 
 PAIRS = [("GP_BO", "PROBO"), ("GP_BO", "STABLEOPT"), ("STABLEOPT", "PROBO")]
 ALGORITHMS = ["GP_BO", "PROBO", "STABLEOPT"]
-# Interaktion: Verliert das erste Verfahren durch die Stoerung mehr als das zweite?
+# Interaktion: Verliert das erste Verfahren durch die Störung mehr als das zweite?
 LOSS_PAIRS = [("PROBO", "GP_BO"), ("PROBO", "STABLEOPT")]
 SCENARIO_LABELS = {"nominal": "Nominal", "prior_error": "Prior-Fehler",
                    "stochastic_input": "Stochastischer Input"}
@@ -55,7 +55,7 @@ def load_final_values(csv_path, metric="simple_regret", scenarios=("prior_error"
     cols = ["task_id", "algorithm", "function", "dimension", "scenario", "intensity",
             "repetition", "iteration", "status", metric]
     parts = []
-    # Die CSV kann mehrere GB gross sein -> stueckweise lesen und sofort filtern
+    # Die CSV kann mehrere GB groß sein -> stückweise lesen und sofort filtern
     for chunk in pd.read_csv(csv_path, usecols=cols, chunksize=200_000):
         parts.append(chunk[(chunk["status"] == "ok") & chunk["scenario"].isin(scenarios)])
     df = pd.concat(parts)
@@ -81,7 +81,7 @@ def wilcoxon_diff(d):
     ranks = stats.rankdata(np.abs(nonzero))
     w_plus, w_minus = ranks[nonzero > 0].sum(), ranks[nonzero < 0].sum()
     # Nulldifferenzen (gleicher empfohlener Punkt) nach Pratt: gehen in die
-    # Rangbildung ein, zaehlen aber zu keiner Seite
+    # Rangbildung ein, zählen aber zu keiner Seite
     p = stats.wilcoxon(d, zero_method="pratt", alternative="two-sided").pvalue
     result.update(W_plus=float(w_plus), r_rb=float((w_plus - w_minus) / (w_plus + w_minus)),
                   p=float(p))
@@ -89,7 +89,7 @@ def wilcoxon_diff(d):
 
 
 def holm(p):
-    """Holm-korrigierte p-Werte (Family-Wise Error Rate) fuer eine Testfamilie."""
+    """Holm-korrigierte p-Werte (Family-Wise Error Rate) für eine Testfamilie."""
     p = np.asarray(p, dtype=float)
     order = np.argsort(p)
     adjusted = np.maximum.accumulate((len(p) - np.arange(len(p))) * p[order])
@@ -117,7 +117,7 @@ def wilcoxon_table(final, metric="simple_regret", pairs=PAIRS):
 
 def robustness_loss_table(final, metric="simple_regret", scenario="prior_error",
                           algorithms=ALGORITHMS, loss_pairs=LOSS_PAIRS):
-    """Robustheitsverlust Delta = log10(gestoert) - log10(nominal) je Verfahren
+    """Robustheitsverlust Delta = log10(gestört) - log10(nominal) je Verfahren
     und Differenz der Verluste zweier Verfahren (Interaktion)."""
     nominal = final[final["scenario"] == "nominal"]
     disturbed = final[final["scenario"] == scenario]
@@ -155,7 +155,7 @@ def stars(p):
 
 
 def plot_wilcoxon_heatmaps(table, title, colorbar_label, out_path):
-    """Zeilen = Intensitaeten, Spalten = Vergleiche; Zelle: x = Funktion, y = Dimension.
+    """Zeilen = Intensitäten, Spalten = Vergleiche; Zelle: x = Funktion, y = Dimension.
 
     Farbe = r_rb, Text = Median-Faktor und Holm-korrigierte Signifikanz.
     """
@@ -241,7 +241,7 @@ if __name__ == "__main__":
         "Rang-biseriale Korrelation r\n← erstes Verfahren besser · schlechter →",
         out_dir / f"{name}.png"))
 
-    # 2. Robustheitsverlust gegenueber nominal
+    # 2. Robustheitsverlust gegenüber nominal
     name = f"robustheitsverlust_{scenario}_{metric}"
     table_name = f"robustheitsverlust_{Path(csv).stem}_{scenario}_{metric}"
     table = robustness_loss_table(final, metric, scenario)

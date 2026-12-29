@@ -1,7 +1,7 @@
 """RP_BO: BO mit Robust Relevance Pursuit (Ament et al. 2024).
 
-Wie GP_BO, aber mit Ausreisser-Likelihood: Einzelne Beobachtungen koennen eine
-zusaetzliche Rauschvarianz erhalten, wodurch sie das Modell weniger beeinflussen.
+Wie GP_BO, aber mit Ausreißer-Likelihood: Einzelne Beobachtungen können eine
+zusätzliche Rauschvarianz erhalten, wodurch sie das Modell weniger beeinflussen.
 Modell aus BoTorch (RobustRelevancePursuitSingleTaskGP), Akquisition LCB wie GP_BO.
 """
 
@@ -23,12 +23,12 @@ from main_processing.algorithms.gp_bo import (
 def run_relevance_pursuit(train_X, train_Y, dim, acquisition_func,
                           lower_bound=config.BOUNDS[0], upper_bound=config.BOUNDS[1],
                           prior_offset=None, *, kernel, beta, num_restarts, raw_samples):
-    """Eine BO-Iteration von RP_BO. Rueckgabe: (next_x, acq_value, model_info)."""
+    """Eine BO-Iteration von RP_BO. Rückgabe: (next_x, acq_value, model_info)."""
 
     bounds = torch.tensor([[lower_bound] * dim, [upper_bound] * dim], dtype=torch.double)
 
     # 1) Modell (Inputs auf [0,1]^d normalisiert, Outputs standardisiert). Die
-    #    Likelihood bleibt die Ausreisser-Likelihood des Modells (SparseOutlierNoise)
+    #    Likelihood bleibt die Ausreißer-Likelihood des Modells (SparseOutlierNoise)
     model = RobustRelevancePursuitSingleTaskGP(
         train_X, train_Y,
         covar_module=get_covar_module(kernel, ard_num_dims=dim),
@@ -40,7 +40,7 @@ def run_relevance_pursuit(train_X, train_Y, dim, acquisition_func,
     # neu fitten (beide Fits mit Relevance Pursuit, siehe scenarios/prior_error.py)
     mean_free, _ = fit_with_prior_error(model, prior_offset)
 
-    # 2) Akquisitionsfunktion abfragen und passend waehlen (Minimierung, wie GP_BO)
+    # 2) Akquisitionsfunktion abfragen und passend wählen (Minimierung, wie GP_BO)
     if acquisition_func == "EI":
         acqf = LogExpectedImprovement(model, best_f=train_Y.min(), maximize=False)
     elif acquisition_func == "LCB":
@@ -48,7 +48,7 @@ def run_relevance_pursuit(train_X, train_Y, dim, acquisition_func,
     else:
         raise ValueError(f"Unbekannte Akquisitionsfunktion fuer Relevance Pursuit: {acquisition_func}")
 
-    # 3) naechsten Punkt vorschlagen
+    # 3) nächsten Punkt vorschlagen
     next_x, acq_value = optimize_acqf(
         acqf, bounds=bounds, q=1, num_restarts=num_restarts, raw_samples=raw_samples,
     )
@@ -58,7 +58,7 @@ def run_relevance_pursuit(train_X, train_Y, dim, acquisition_func,
         "kernel": kernel,
         "lengthscale": model.covar_module.lengthscale.detach().reshape(-1).tolist(),
         "noise": float(noise_covar.base_noise.noise.detach().reshape(-1)[0]),
-        # Indizes der als Ausreisser erkannten Trainingspunkte + deren Zusatzvarianz
+        # Indizes der als Ausreißer erkannten Trainingspunkte + deren Zusatzvarianz
         "outlier_support": [int(i) for i in noise_covar.support],
         "outlier_rho": noise_covar.rho.detach().reshape(-1).tolist(),
         "mean_free": float(mean_free),

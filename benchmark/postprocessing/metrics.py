@@ -1,23 +1,23 @@
 # postprocessing/metrics.py
 #
-# Robustheitsmetriken fuer den EMPFOHLENEN Punkt x eines BO-Laufs.
+# Robustheitsmetriken für den EMPFOHLENEN Punkt x eines BO-Laufs.
 #
-# Alle Metriken werden auf der WAHREN, rauschfreien BBOB-Funktion f berechnet
-# (nicht auf den beobachteten next_y, die je nach Szenario gestoert sind).
+# Alle Metriken werden auf der Wahren, rauschfreien BBOB-Funktion f berechnet
+# (nicht auf den beobachteten next_y, die je nach Szenario gestört sind).
 # Gerechnet wird im Minimierungs-Sinn von COCO und immer als Regret relativ
-# zu f_opt:  0 = optimal, groesser = schlechter. Damit sind alle Metriken
-# ueber Funktionen und Szenarien hinweg vergleichbar.
+# zu f_opt:  0 = optimal, größer = schlechter. Damit sind alle Metriken
+# über Funktionen und Szenarien hinweg vergleichbar.
 #
 # benchmark: Objekt mit
-#     benchmark.f(X)    -> f-Werte fuer ein Array X der Form (n, d) (roh, Minimierung)
+#     benchmark.f(X)    -> f-Werte für ein Array X der Form (n, d) (roh, Minimierung)
 #     benchmark.f_opt   -> exakter Optimalwert f*
 #     benchmark.bounds  -> (lower, upper)
 #   (siehe BBOBBenchmark / make_benchmark unten)
 #
 # config: Modul/Objekt mit den METRIC_*-Parametern (preprocessing/config.py).
 #
-# Alle Stoerungen werden mit festen Seeds erzeugt (Common Random Numbers):
-# Jeder Algorithmus wird mit exakt denselben Stoerungen bewertet.
+# Alle Störungen werden mit festen Seeds erzeugt (Common Random Numbers):
+# Jeder Algorithmus wird mit exakt denselben Störungen bewertet.
 
 import numpy as np
 from scipy.optimize import minimize, minimize_scalar
@@ -44,10 +44,8 @@ class BBOBBenchmark:
 
 def make_benchmark(suite, function, dimension, true_max, bounds, instance=1):
     """
-    Erstellt ein BBOBBenchmark direkt aus der Suite (z. B. fuer Einzelauswertungen).
+    Erstellt ein BBOBBenchmark direkt aus der Suite (z. B. für Einzelauswertungen).
     true_max: negierter Optimalwert (-f_opt).
-    Wichtig: Am Problem darf KEIN Observer haengen, sonst landen die
-    Metrik-Auswertungen in den COCO-Logs.
     """
 
     problem = suite.get_problem_by_function_dimension_instance(
@@ -143,7 +141,7 @@ def kl_dro_from_regrets(regrets, rho):
 # ----------------------------------------------------------------------
 
 def nominal_regret(x, benchmark):
-    """M1: f(x) - f_opt ohne Stoerung."""
+    """M1: f(x) - f_opt ohne Störung."""
 
     return float(benchmark.f(as_point(x))[0] - benchmark.f_opt)
 
@@ -157,7 +155,7 @@ def expected_performance(x, benchmark, config):
 def worst_case_performance(x, benchmark, config):
     """
     M3: max_{||delta||_inf <= eps} f(x + delta) - f_opt   (StableOpt-Sicht).
-    Approximiert durch Zufallssuche im eps-Wuerfel + lokale Verfeinerung
+    Approximiert durch Zufallssuche im eps-Würfel + lokale Verfeinerung
     (L-BFGS-B) der besten Kandidaten. Ergebnis ist eine untere Schranke
     des wahren Worst Case.
     """
@@ -194,7 +192,7 @@ def shift_performance(x, benchmark, config):
     """
     M4: Erwarteter Regret unter verschobener Eingabeverteilung
         xi ~ N(Delta * u, sigma^2 I), ||u|| = 1,
-    gemittelt ueber K feste Zufallsrichtungen u.
+    gemittelt über K feste Zufallsrichtungen u.
     """
 
     x = as_point(x)
@@ -242,13 +240,13 @@ def cvar(x, benchmark, config):
 
 def instantaneous_regrets(y_history, benchmark, negated=False):
     """
-    r_t = f(x_t) - f_opt fuer alle angefragten Punkte.
+    r_t = f(x_t) - f_opt für alle angefragten Punkte.
 
     y_history: Funktionswerte der angefragten Punkte (z. B. alle next_y).
-    negated:   True, wenn y_history fuer BoTorch negiert ist (y = -f).
+    negated:   True, wenn y_history für BoTorch negiert ist (y = -f).
 
-    Die y muessen die WAHREN f-Werte an x_t sein. Sind die beobachteten y
-    gestoert (z. B. Ausgaberauschen), stattdessen benchmark.f(X_history) uebergeben.
+    Die y müssen die WAHREN f-Werte an x_t sein. Sind die beobachteten y
+    gestört (z. B. Ausgaberauschen), stattdessen benchmark.f(X_history) übergeben.
     """
 
     y = np.asarray(y_history, dtype=float).reshape(-1)
@@ -259,8 +257,7 @@ def instantaneous_regrets(y_history, benchmark, negated=False):
 
 def simple_regret(y_history, benchmark, negated=False):
     """
-    Simple Regret je Iteration: S_t = min_{i <= t} r_i
-    (Regret des besten bisher angefragten Punkts). S_T ist der finale Wert.
+    Simple Regret je Iteration:
     """
 
     return np.minimum.accumulate(instantaneous_regrets(y_history, benchmark, negated))
@@ -269,7 +266,7 @@ def simple_regret(y_history, benchmark, negated=False):
 def cumulative_regret(y_history, benchmark, negated=False):
     """
     Cumulative Regret je Iteration: R_t = sum_{i <= t} r_i.
-    Misst, wie viel ein Algorithmus waehrend der Suche 'verschenkt'.
+    Misst, wie viel ein Algorithmus während der Suche 'verschenkt'.
     """
 
     return np.cumsum(instantaneous_regrets(y_history, benchmark, negated))
@@ -277,7 +274,7 @@ def cumulative_regret(y_history, benchmark, negated=False):
 
 def compute_all_metrics(x, benchmark, config):
     """Alle Robustheitsmetriken M1-M6 eines Punkts als Dict."""
-    # Rausch-Stichprobe nur einmal auswerten und fuer M2, M5, M6 teilen
+    # Rausch-Stichprobe nur einmal auswerten und für M2, M5, M6 teilen
     regrets = input_noise_regrets(x, benchmark, config)
 
     return {
