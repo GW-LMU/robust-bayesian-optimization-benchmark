@@ -13,7 +13,7 @@ BENCHMARK_DIR = Path(__file__).resolve().parent / "benchmark"
 
 if __name__ == "__main__":
     if len(sys.argv) == 1:
-        print("Hinweis: Es startet der vollstaendige Versuchsplan, aus den Conig ertsellten Parmatern\n"
+        print("Hinweis: Es startet der vollstaendige Versuchsplan, aus den in der Config erstellten Parametern\n"
               "Kurzer Test: python main.py --max-experiments 3   |   Abbrechen: Strg+C",
               flush=True)
     os.chdir(BENCHMARK_DIR)

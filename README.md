@@ -118,6 +118,10 @@ startet der vollständige Plan. Alle anderen Skripte werden aus `benchmark/` ges
 
 Das Ergebnis liegt danach in `benchmark/results/raw/` als `results_<Datum>.csv` und `.xlsx`.
 
+Der kurze Testlauf enthält nur `GP_BO` ohne Störung. Damit funktioniert nur
+`postprocessing.convergence_plots`; die übrigen Auswertungen vergleichen Verfahren oder
+Szenarien und brauchen einen größeren Lauf.
+
 ## 5. Vollständiger Lauf
 
 ```bash
